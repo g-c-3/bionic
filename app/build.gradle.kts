@@ -9,7 +9,12 @@ val keystore: String? = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotEmpty()
 
 android {
     namespace = "io.github.gc3.myourai"
-    compileSdk = 37
+    // Compose 1.13 needs 37.1 or later.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.gc3.myourai"

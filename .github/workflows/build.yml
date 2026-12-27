@@ -47,7 +47,7 @@ jobs:
           extra=""
           [ -f gradle/verification-metadata.xml ] || extra="--write-verification-metadata sha256"
           if ! gradle $extra testSideloadDebugUnitTest assembleSideloadRelease assemblePlayRelease --stacktrace 2>&1 | tee build.log; then
-            log=$(grep -E '^e: |^error:|What went wrong|^> |Caused by' build.log | head -30 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            log=$( (grep -E '^e: |^w: file|^error:' build.log; grep -A30 'What went wrong' build.log | grep -v '^> Task'; grep -A30 'issues were found' build.log) | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
             echo "::error title=Build failed::$log"
             exit 1
           fi
