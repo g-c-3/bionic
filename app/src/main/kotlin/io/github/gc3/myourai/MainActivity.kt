@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.ui.design.AppTheme
 import io.github.gc3.myourai.ui.design.Spacing
+import io.github.gc3.myourai.update.UpdateSection
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +53,7 @@ private fun StartScreen(version: String) {
                 textAlign = TextAlign.Center,
             )
             Text(stringResource(R.string.setup_note), textAlign = TextAlign.Center)
+            UpdateSection()
             Text(
                 stringResource(R.string.version, version),
                 style = MaterialTheme.typography.bodySmall,

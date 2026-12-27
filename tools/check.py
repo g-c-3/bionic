@@ -9,6 +9,7 @@ GATED = re.compile(r"android\.webkit|java\.net\.|okhttp|HttpsURLConnection|andro
 APPROVED = {  # files allowed to hold network or web view code; see the connection register
     "app/src/main/AndroidManifest.xml",
     "app/src/main/kotlin/io/github/gc3/myourai/providers/UrlTransport.kt",
+    "app/src/sideload/kotlin/io/github/gc3/myourai/update/Updater.kt",
 }
 errors = []
 
@@ -28,7 +29,7 @@ def scan(root, app):
             errors.append(f"secret: {rel}")
         if EMAIL.search(text) and rel != "gradle/verification-metadata.xml":
             errors.append(f"e-mail address: {rel}")
-        if app and rel.startswith("app/src/main/") and GATED.search(text) and rel not in APPROVED:
+        if app and rel.startswith("app/src/") and not rel.startswith("app/src/test") and GATED.search(text) and rel not in APPROVED:
             errors.append(f"unapproved network or web view code: {rel}")
 
 def docs(root):
