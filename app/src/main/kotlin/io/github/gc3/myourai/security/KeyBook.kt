@@ -10,7 +10,8 @@ import io.github.gc3.myourai.providers.parseJson
 class KeyBook(
     val ring: KeyRing = KeyRing(),
     private val secrets: Map<String, String> = emptyMap(),
-    val consented: Boolean = false,
+    /** Providers the user has agreed to send to. */
+    val consented: Set<String> = emptySet(),
 ) {
     fun secret(id: String): String = secrets.getValue(id)
 
@@ -19,7 +20,7 @@ class KeyBook(
 
     fun remove(id: String) = KeyBook(ring.remove(id), secrets - id, consented)
 
-    fun consent() = KeyBook(ring, secrets, true)
+    fun consent(providerId: String) = KeyBook(ring, secrets, consented + providerId)
 
     fun withRing(changed: KeyRing) = KeyBook(changed, secrets, consented)
 
@@ -29,7 +30,8 @@ class KeyBook(
             """{"id":${jsonString(key.id)},"provider":${jsonString(key.providerId)},""" +
                 """"number":${key.number},"secret":${jsonString(secret(key.id))}}"""
         }
-        return """{"consented":$consented,"highest":{$highest},"keys":[$keys]}"""
+        val agreed = consented.joinToString(",") { jsonString(it) }
+        return """{"consented":[$agreed],"highest":{$highest},"keys":[$keys]}"""
     }
 
     companion object {
@@ -44,7 +46,12 @@ class KeyBook(
                 it.key as String to (it.value as Double).toInt()
             }
             val secrets = records.associate { it["id"] as String to it["secret"] as String }
-            return KeyBook(KeyRing(slots, highest), secrets, root["consented"] as Boolean)
+            // 0.0.8 and 0.0.9 stored one yes, asked about xAI only.
+            val consented = when (val stored = root["consented"]) {
+                is Boolean -> if (stored) setOf("grok") else emptySet()
+                else -> (stored as List<*>).map { it as String }.toSet()
+            }
+            return KeyBook(KeyRing(slots, highest), secrets, consented)
         }
     }
 }

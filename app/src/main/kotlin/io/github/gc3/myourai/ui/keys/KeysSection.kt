@@ -28,7 +28,9 @@ import io.github.gc3.myourai.providers.ApiKey
 import io.github.gc3.myourai.providers.ChatEvent
 import io.github.gc3.myourai.providers.ChatMessage
 import io.github.gc3.myourai.providers.ChatRequest
-import io.github.gc3.myourai.providers.GROK
+import io.github.gc3.myourai.providers.ENDPOINTS
+import io.github.gc3.myourai.providers.Endpoint
+import io.github.gc3.myourai.providers.GEMINI
 import io.github.gc3.myourai.providers.OpenAiCompatibleProvider
 import io.github.gc3.myourai.providers.ProviderFailure
 import io.github.gc3.myourai.providers.Role
@@ -40,8 +42,6 @@ import io.github.gc3.myourai.security.maskKey
 import java.util.UUID
 import kotlin.concurrent.thread
 
-private const val GROK_ID = "grok"
-
 /** What the last test of a key found; a null failure means it worked. */
 private data class Result(val testing: Boolean, val failure: ProviderFailure? = null, val detail: String? = null)
 
@@ -51,7 +51,7 @@ fun KeysSection() {
     val vault = remember { KeystoreVault(context) }
     var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
     var saveFailed by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf<Endpoint?>(null) }
     var removing by remember { mutableStateOf<ApiKey?>(null) }
     var asking by remember { mutableStateOf<ApiKey?>(null) }
     val results = remember { mutableStateMapOf<String, Result>() }
@@ -66,11 +66,14 @@ fun KeysSection() {
         if (!saveFailed) book = changed
     }
 
+    fun endpointOf(key: ApiKey) = ENDPOINTS.first { it.id == key.providerId }
+
     fun test(key: ApiKey, secret: String) {
+        val endpoint = endpointOf(key)
         results[key.id] = Result(testing = true)
         thread {
             val request = ChatRequest("Reply with OK.", listOf(ChatMessage(Role.USER, "Test")))
-            val last = OpenAiCompatibleProvider(UrlTransport(), GROK) { secret }.stream(request).last()
+            val last = OpenAiCompatibleProvider(UrlTransport(), endpoint) { secret }.stream(request).last()
             context.mainExecutor.execute {
                 val failed = last as? ChatEvent.Failed
                 results[key.id] = Result(testing = false, failure = failed?.failure, detail = failed?.detail)
@@ -79,33 +82,35 @@ fun KeysSection() {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(GROK.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { adding = true }) { Text(stringResource(R.string.keys_add)) }
-        }
-        for ((key) in current.ring.slots) {
-            val label = keyLabel(GROK.name, key)
-            val result = results[key.id]
-            Text("$label  ${maskKey(current.secret(key.id))}")
-            if (result != null) Text(resultText(label, result))
-            result?.detail?.let {
-                Text(stringResource(R.string.test_reply, it), style = MaterialTheme.typography.bodySmall)
+        for (endpoint in ENDPOINTS) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(endpoint.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = { adding = endpoint }) { Text(stringResource(R.string.keys_add)) }
             }
-            Row {
-                TextButton(
-                    enabled = result?.testing != true,
-                    onClick = { if (current.consented) test(key, current.secret(key.id)) else asking = key },
-                ) { Text(stringResource(R.string.keys_test)) }
-                TextButton(onClick = { removing = key }) { Text(stringResource(R.string.keys_delete)) }
+            for ((key) in current.ring.slots.filter { it.key.providerId == endpoint.id }) {
+                val label = keyLabel(endpoint.name, key)
+                val result = results[key.id]
+                Text("$label  ${maskKey(current.secret(key.id))}")
+                if (result != null) Text(resultText(endpoint, label, result))
+                result?.detail?.let {
+                    Text(stringResource(R.string.test_reply, endpoint.company, it), style = MaterialTheme.typography.bodySmall)
+                }
+                Row {
+                    TextButton(
+                        enabled = result?.testing != true,
+                        onClick = { if (endpoint.id in current.consented) test(key, current.secret(key.id)) else asking = key },
+                    ) { Text(stringResource(R.string.keys_test)) }
+                    TextButton(onClick = { removing = key }) { Text(stringResource(R.string.keys_delete)) }
+                }
             }
         }
         if (saveFailed) Text(stringResource(R.string.keys_save_failed), color = MaterialTheme.colorScheme.error)
     }
 
-    if (adding) {
+    adding?.let { endpoint ->
         var typed by remember { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { adding = false },
+            onDismissRequest = { adding = null },
             title = { Text(stringResource(R.string.keys_add_title)) },
             text = {
                 OutlinedTextField(
@@ -120,19 +125,19 @@ fun KeysSection() {
                 Button(
                     enabled = typed.isNotBlank(),
                     onClick = {
-                        keep(current.add(UUID.randomUUID().toString(), GROK_ID, typed))
-                        adding = false
+                        keep(current.add(UUID.randomUUID().toString(), endpoint.id, typed))
+                        adding = null
                     },
                 ) { Text(stringResource(R.string.keys_save)) }
             },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { adding = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     removing?.let { key ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.keys_delete_title, keyLabel(GROK.name, key))) },
+            title = { Text(stringResource(R.string.keys_delete_title, keyLabel(endpointOf(key).name, key))) },
             confirmButton = {
                 Button(onClick = {
                     keep(current.remove(key.id))
@@ -144,13 +149,19 @@ fun KeysSection() {
     }
 
     asking?.let { key ->
+        val endpoint = endpointOf(key)
         AlertDialog(
             onDismissRequest = { asking = null },
-            title = { Text(stringResource(R.string.consent_title)) },
-            text = { Text(stringResource(R.string.consent_text)) },
+            title = { Text(stringResource(R.string.consent_title, endpoint.company)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.consent_text, endpoint.company, endpoint.host))
+                    if (endpoint == GEMINI) Text(stringResource(R.string.consent_gemini_free))
+                }
+            },
             confirmButton = {
                 Button(onClick = {
-                    keep(current.consent())
+                    keep(current.consent(endpoint.id))
                     asking = null
                     if (!saveFailed) test(key, current.secret(key.id))
                 }) { Text(stringResource(R.string.consent_agree)) }
@@ -161,14 +172,15 @@ fun KeysSection() {
 }
 
 @Composable
-private fun resultText(label: String, result: Result): String {
+private fun resultText(endpoint: Endpoint, label: String, result: Result): String {
     if (result.testing) return stringResource(R.string.test_running)
     return when (val failure = result.failure) {
         null -> stringResource(R.string.test_works, label)
         ProviderFailure.KeyRejected -> stringResource(R.string.test_rejected, label)
         ProviderFailure.QuotaExhausted -> stringResource(R.string.test_spent, label)
+        ProviderFailure.NoCredit -> stringResource(R.string.test_no_credit, label)
         is ProviderFailure.RateLimited -> stringResource(R.string.test_busy, label)
-        ProviderFailure.Outage -> stringResource(R.string.test_outage, GROK.name)
+        ProviderFailure.Outage -> stringResource(R.string.test_outage, endpoint.name)
         ProviderFailure.Offline -> stringResource(R.string.test_offline)
         ProviderFailure.Interrupted -> stringResource(R.string.test_cut)
         is ProviderFailure.Other -> stringResource(R.string.test_other, failure.status)

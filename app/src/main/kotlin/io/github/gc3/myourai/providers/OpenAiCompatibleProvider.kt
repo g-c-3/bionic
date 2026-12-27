@@ -2,10 +2,20 @@ package io.github.gc3.myourai.providers
 
 import java.io.IOException
 
-data class Endpoint(val name: String, val baseUrl: String, val model: String)
+data class Endpoint(val id: String, val name: String, val company: String, val baseUrl: String, val model: String) {
+    val host: String get() = baseUrl.removePrefix("https://").substringBefore('/')
+}
 
 /** From the provider's documentation (decision 25). */
-val GROK = Endpoint("Grok", "https://api.grok.com/v1", "grok-4.7")
+val GROK = Endpoint("grok", "Grok", "xAI", "https://api.grok.com/v1", "grok-4.7")
+val GEMINI = Endpoint(
+    "gemini",
+    "Gemini",
+    "Google",
+    "https://generativelanguage.googleapis.com/v1beta/openai",
+    "gemini-3.8-flash",
+)
+val ENDPOINTS = listOf(GEMINI, GROK)
 
 /** The Chat Completions format, streamed. [key] is read for each call and never kept. */
 class OpenAiCompatibleProvider(
@@ -25,7 +35,13 @@ class OpenAiCompatibleProvider(
                 if (reply.status !in 200..299) {
                     val error = runCatching { reply.body.readText() }.getOrDefault("")
                     val spent = "insufficient_quota" in error
-                    val failure = failureFor(reply.status, spent, reply.retryAfterSeconds)
+                    // xAI's answer for a team that has never bought credit, as seen on a device.
+                    val unpaid = reply.status == 403 && "any credits" in error
+                    val failure = if (unpaid) {
+                        ProviderFailure.NoCredit
+                    } else {
+                        failureFor(reply.status, spent, reply.retryAfterSeconds)
+                    }
                     outcome = ChatEvent.Failed(failure, detail(reply.status, error))
                     return@use
                 }

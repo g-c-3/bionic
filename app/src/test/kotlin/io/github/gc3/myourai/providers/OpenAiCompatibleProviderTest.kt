@@ -51,6 +51,7 @@ class OpenAiCompatibleProviderTest {
     fun keepsProviderWordsWithoutTheKey() {
         val event = run(403, "no credits\n for test").single() as ChatEvent.Failed
         assertEquals("403 no credits for ••••", event.detail)
+        assertEquals(ProviderFailure.NoCredit, failureOf(run(403, "doesn't have any credits")))
     }
 
     private fun failureOf(events: List<ChatEvent>) = (events.single() as ChatEvent.Failed).failure

@@ -3,6 +3,7 @@ package io.github.gc3.myourai.providers
 sealed interface ProviderFailure {
     data object KeyRejected : ProviderFailure
     data object QuotaExhausted : ProviderFailure
+    data object NoCredit : ProviderFailure
     data class RateLimited(val retryAfterSeconds: Int?) : ProviderFailure
     data object Outage : ProviderFailure
     data object Offline : ProviderFailure

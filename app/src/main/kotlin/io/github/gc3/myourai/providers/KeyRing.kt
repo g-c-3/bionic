@@ -47,7 +47,7 @@ data class KeyRing(
     fun failed(id: String, failure: ProviderFailure, nowMillis: Long): KeyRing {
         val state = when (failure) {
             ProviderFailure.KeyRejected -> KeyState.Rejected
-            ProviderFailure.QuotaExhausted -> KeyState.Depleted
+            ProviderFailure.QuotaExhausted, ProviderFailure.NoCredit -> KeyState.Depleted
             is ProviderFailure.RateLimited ->
                 KeyState.Resting(nowMillis + 1000L * (failure.retryAfterSeconds ?: DEFAULT_REST_SECONDS))
             // An outage or a lost connection is not the key's fault.
