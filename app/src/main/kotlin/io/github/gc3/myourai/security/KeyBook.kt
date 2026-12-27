@@ -1,0 +1,50 @@
+package io.github.gc3.myourai.security
+
+import io.github.gc3.myourai.providers.ApiKey
+import io.github.gc3.myourai.providers.KeyRing
+import io.github.gc3.myourai.providers.KeySlot
+import io.github.gc3.myourai.providers.jsonString
+import io.github.gc3.myourai.providers.parseJson
+
+/** The saved keys, their secrets and the consent to use them. Not a data class, so it never prints a secret. */
+class KeyBook(
+    val ring: KeyRing = KeyRing(),
+    private val secrets: Map<String, String> = emptyMap(),
+    val consented: Boolean = false,
+) {
+    fun secret(id: String): String = secrets.getValue(id)
+
+    fun add(id: String, providerId: String, secret: String) =
+        KeyBook(ring.add(id, providerId), secrets + (id to secret.trim()), consented)
+
+    fun remove(id: String) = KeyBook(ring.remove(id), secrets - id, consented)
+
+    fun consent() = KeyBook(ring, secrets, true)
+
+    fun withRing(changed: KeyRing) = KeyBook(changed, secrets, consented)
+
+    fun encode(): String {
+        val highest = ring.highest.entries.joinToString(",") { "${jsonString(it.key)}:${it.value}" }
+        val keys = ring.slots.joinToString(",") { (key) ->
+            """{"id":${jsonString(key.id)},"provider":${jsonString(key.providerId)},""" +
+                """"number":${key.number},"secret":${jsonString(secret(key.id))}}"""
+        }
+        return """{"consented":$consented,"highest":{$highest},"keys":[$keys]}"""
+    }
+
+    companion object {
+        /** Throws on anything it cannot read whole, so a damaged record is never half loaded. */
+        fun decode(text: String): KeyBook {
+            val root = parseJson(text) as Map<*, *>
+            val records = (root["keys"] as List<*>).map { it as Map<*, *> }
+            val slots = records.map {
+                KeySlot(ApiKey(it["id"] as String, it["provider"] as String, (it["number"] as Double).toInt()))
+            }
+            val highest = (root["highest"] as Map<*, *>).entries.associate {
+                it.key as String to (it.value as Double).toInt()
+            }
+            val secrets = records.associate { it["id"] as String to it["secret"] as String }
+            return KeyBook(KeyRing(slots, highest), secrets, root["consented"] as Boolean)
+        }
+    }
+}

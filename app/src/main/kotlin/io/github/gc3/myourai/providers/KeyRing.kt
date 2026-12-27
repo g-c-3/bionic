@@ -20,7 +20,7 @@ private const val DEFAULT_REST_SECONDS = 60
 /** Keys take turns within one provider. Another company is never chosen here (decision 26). */
 data class KeyRing(
     val slots: List<KeySlot> = emptyList(),
-    private val highest: Map<String, Int> = emptyMap(),
+    val highest: Map<String, Int> = emptyMap(),
     private val lastUsed: Map<String, String> = emptyMap(),
 ) {
     /** A number is never reused, so "Account 2" always means the same key. */

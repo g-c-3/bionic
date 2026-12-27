@@ -1,0 +1,171 @@
+package io.github.gc3.myourai.ui.keys
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import io.github.gc3.myourai.R
+import io.github.gc3.myourai.providers.ApiKey
+import io.github.gc3.myourai.providers.ChatEvent
+import io.github.gc3.myourai.providers.ChatMessage
+import io.github.gc3.myourai.providers.ChatRequest
+import io.github.gc3.myourai.providers.GROK
+import io.github.gc3.myourai.providers.OpenAiCompatibleProvider
+import io.github.gc3.myourai.providers.ProviderFailure
+import io.github.gc3.myourai.providers.Role
+import io.github.gc3.myourai.providers.UrlTransport
+import io.github.gc3.myourai.providers.keyLabel
+import io.github.gc3.myourai.security.KeyBook
+import io.github.gc3.myourai.security.KeystoreVault
+import io.github.gc3.myourai.security.maskKey
+import java.util.UUID
+import kotlin.concurrent.thread
+
+private const val GROK_ID = "grok"
+
+/** What the last test of a key found; a null failure means it worked. */
+private data class Result(val testing: Boolean, val failure: ProviderFailure? = null)
+
+@Composable
+fun KeysSection() {
+    val context = LocalContext.current.applicationContext
+    val vault = remember { KeystoreVault(context) }
+    var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
+    var saveFailed by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<ApiKey?>(null) }
+    var asking by remember { mutableStateOf<ApiKey?>(null) }
+    val results = remember { mutableStateMapOf<String, Result>() }
+
+    val current = book ?: run {
+        Text(stringResource(R.string.keys_unreadable), color = MaterialTheme.colorScheme.error)
+        return
+    }
+
+    fun keep(changed: KeyBook) {
+        saveFailed = runCatching { vault.save(changed) }.isFailure
+        if (!saveFailed) book = changed
+    }
+
+    fun test(key: ApiKey, secret: String) {
+        results[key.id] = Result(testing = true)
+        thread {
+            val request = ChatRequest("Reply with OK.", listOf(ChatMessage(Role.USER, "Test")))
+            val last = OpenAiCompatibleProvider(UrlTransport(), GROK) { secret }.stream(request).last()
+            context.mainExecutor.execute {
+                results[key.id] = Result(testing = false, failure = (last as? ChatEvent.Failed)?.failure)
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(GROK.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { adding = true }) { Text(stringResource(R.string.keys_add)) }
+        }
+        for ((key) in current.ring.slots) {
+            val label = keyLabel(GROK.name, key)
+            val result = results[key.id]
+            Text("$label  ${maskKey(current.secret(key.id))}")
+            if (result != null) Text(resultText(label, result))
+            Row {
+                TextButton(
+                    enabled = result?.testing != true,
+                    onClick = { if (current.consented) test(key, current.secret(key.id)) else asking = key },
+                ) { Text(stringResource(R.string.keys_test)) }
+                TextButton(onClick = { removing = key }) { Text(stringResource(R.string.keys_delete)) }
+            }
+        }
+        if (saveFailed) Text(stringResource(R.string.keys_save_failed), color = MaterialTheme.colorScheme.error)
+    }
+
+    if (adding) {
+        var typed by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(stringResource(R.string.keys_add_title)) },
+            text = {
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = typed.isNotBlank(),
+                    onClick = {
+                        keep(current.add(UUID.randomUUID().toString(), GROK_ID, typed))
+                        adding = false
+                    },
+                ) { Text(stringResource(R.string.keys_save)) }
+            },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    removing?.let { key ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(stringResource(R.string.keys_delete_title, keyLabel(GROK.name, key))) },
+            confirmButton = {
+                Button(onClick = {
+                    keep(current.remove(key.id))
+                    removing = null
+                }) { Text(stringResource(R.string.keys_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    asking?.let { key ->
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(stringResource(R.string.consent_title)) },
+            text = { Text(stringResource(R.string.consent_text)) },
+            confirmButton = {
+                Button(onClick = {
+                    keep(current.consent())
+                    asking = null
+                    if (!saveFailed) test(key, current.secret(key.id))
+                }) { Text(stringResource(R.string.consent_agree)) }
+            },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun resultText(label: String, result: Result): String {
+    if (result.testing) return stringResource(R.string.test_running)
+    return when (val failure = result.failure) {
+        null -> stringResource(R.string.test_works, label)
+        ProviderFailure.KeyRejected -> stringResource(R.string.test_rejected, label)
+        ProviderFailure.QuotaExhausted -> stringResource(R.string.test_spent, label)
+        is ProviderFailure.RateLimited -> stringResource(R.string.test_busy, label)
+        ProviderFailure.Outage -> stringResource(R.string.test_outage, GROK.name)
+        ProviderFailure.Offline -> stringResource(R.string.test_offline)
+        ProviderFailure.Interrupted -> stringResource(R.string.test_cut)
+        is ProviderFailure.Other -> stringResource(R.string.test_other, failure.status)
+    }
+}
