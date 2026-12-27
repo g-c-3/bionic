@@ -25,7 +25,8 @@ class OpenAiCompatibleProvider(
                 if (reply.status !in 200..299) {
                     val error = runCatching { reply.body.readText() }.getOrDefault("")
                     val spent = "insufficient_quota" in error
-                    outcome = ChatEvent.Failed(failureFor(reply.status, spent, reply.retryAfterSeconds))
+                    val failure = failureFor(reply.status, spent, reply.retryAfterSeconds)
+                    outcome = ChatEvent.Failed(failure, detail(reply.status, error))
                     return@use
                 }
                 while (true) {
@@ -53,6 +54,12 @@ class OpenAiCompatibleProvider(
             // A reply that is not valid JSON, or a key that cannot be sent.
         }
         yield(outcome)
+    }
+
+    private fun detail(status: Int, body: String): String {
+        val secret = key().trim()
+        val safe = if (secret.isEmpty()) body else body.replace(secret, "••••")
+        return "$status ${safe.replace(Regex("\\s+"), " ").take(300)}".trim()
     }
 
     private fun body(request: ChatRequest): String {

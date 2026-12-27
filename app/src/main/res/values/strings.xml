@@ -24,4 +24,5 @@
     <string name="test_offline">No connection. Check your internet.</string>
     <string name="test_cut">The reply stopped early. Try again.</string>
     <string name="test_other">The test failed (error %1$d).</string>
+    <string name="test_reply">xAI replied: %1$s</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,7 +43,7 @@ import kotlin.concurrent.thread
 private const val GROK_ID = "grok"
 
 /** What the last test of a key found; a null failure means it worked. */
-private data class Result(val testing: Boolean, val failure: ProviderFailure? = null)
+private data class Result(val testing: Boolean, val failure: ProviderFailure? = null, val detail: String? = null)
 
 @Composable
 fun KeysSection() {
@@ -71,13 +72,14 @@ fun KeysSection() {
             val request = ChatRequest("Reply with OK.", listOf(ChatMessage(Role.USER, "Test")))
             val last = OpenAiCompatibleProvider(UrlTransport(), GROK) { secret }.stream(request).last()
             context.mainExecutor.execute {
-                results[key.id] = Result(testing = false, failure = (last as? ChatEvent.Failed)?.failure)
+                val failed = last as? ChatEvent.Failed
+                results[key.id] = Result(testing = false, failure = failed?.failure, detail = failed?.detail)
             }
         }
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(GROK.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { adding = true }) { Text(stringResource(R.string.keys_add)) }
         }
@@ -86,6 +88,9 @@ fun KeysSection() {
             val result = results[key.id]
             Text("$label  ${maskKey(current.secret(key.id))}")
             if (result != null) Text(resultText(label, result))
+            result?.detail?.let {
+                Text(stringResource(R.string.test_reply, it), style = MaterialTheme.typography.bodySmall)
+            }
             Row {
                 TextButton(
                     enabled = result?.testing != true,

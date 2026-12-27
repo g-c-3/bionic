@@ -9,7 +9,8 @@ data class ChatRequest(val system: String, val messages: List<ChatMessage>)
 sealed interface ChatEvent {
     data class Delta(val text: String) : ChatEvent
     data object Done : ChatEvent
-    data class Failed(val failure: ProviderFailure) : ChatEvent
+    /** [detail] is the provider's own words, for the screen only, with the key removed. */
+    data class Failed(val failure: ProviderFailure, val detail: String? = null) : ChatEvent
 }
 
 /** The only way the app talks to a model. Adapters are the sole code that knows a provider. */

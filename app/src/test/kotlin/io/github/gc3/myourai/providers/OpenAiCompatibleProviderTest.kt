@@ -42,12 +42,18 @@ class OpenAiCompatibleProviderTest {
 
     @Test
     fun sortsErrors() {
-        assertEquals(listOf(ChatEvent.Failed(ProviderFailure.RateLimited(5))), run(429, "{}", 5))
-        assertEquals(
-            listOf(ChatEvent.Failed(ProviderFailure.QuotaExhausted)),
-            run(429, """{"error":{"code":"insufficient_quota"}}"""),
-        )
+        assertEquals(ProviderFailure.RateLimited(5), failureOf(run(429, "{}", 5)))
+        val spent = run(429, """{"error":{"code":"insufficient_quota"}}""")
+        assertEquals(ProviderFailure.QuotaExhausted, failureOf(spent))
     }
+
+    @Test
+    fun keepsProviderWordsWithoutTheKey() {
+        val event = run(403, "no credits\n for test").single() as ChatEvent.Failed
+        assertEquals("403 no credits for ••••", event.detail)
+    }
+
+    private fun failureOf(events: List<ChatEvent>) = (events.single() as ChatEvent.Failed).failure
 
     @Test
     fun badOrShortStreamIsInterrupted() {
