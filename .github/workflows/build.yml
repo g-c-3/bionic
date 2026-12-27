@@ -1,0 +1,86 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '9.6.0'
+          cache-disabled: true
+
+      - name: Signing key
+        env:
+          KEY_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEY_B64" ] && [ -n "$SIGNING_PASSWORD" ]; then
+            printf '%s' "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning title=Signing::No signing secrets yet: nothing will be released"
+          fi
+
+      - name: Test and build
+        run: |
+          set -o pipefail
+          extra=""
+          [ -f gradle/verification-metadata.xml ] || extra="--write-verification-metadata sha256"
+          if ! gradle $extra testSideloadDebugUnitTest assembleSideloadRelease assemblePlayRelease --stacktrace 2>&1 | tee build.log; then
+            log=$(grep -E '^e: |^error:|What went wrong|^> |Caused by' build.log | head -30 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            echo "::error title=Build failed::$log"
+            exit 1
+          fi
+
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch test
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          script: sh tools/launch_test.sh app/build/outputs/apk/sideload/release/app-sideload-release.apk
+
+      - name: Keep dependency checksums
+        run: |
+          if [ -n "$(git status --porcelain gradle/verification-metadata.xml)" ]; then
+            git add gradle/verification-metadata.xml
+            git -c user.name="${{ github.repository_owner }}" -c user.email= commit -m "Dependency verification checksums"
+            git push origin HEAD:main || echo "::warning title=Checksums::not pushed, main moved"
+          fi
+
+      - name: Release
+        if: env.KEYSTORE_FILE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$BUILD_NUMBER
+          v="$((n / 100)).$((n / 10 % 10)).$((n % 10))"
+          apk="Myour-AI-$v.apk"
+          cp app/build/outputs/apk/sideload/release/app-sideload-release.apk "$apk"
+          gh release create "v$v" "$apk" --title "Myour AI $v" --notes "Build $n" --target "$GITHUB_SHA"
+          echo "::notice title=Release::v$v, APK $(stat -c %s "$apk") bytes"

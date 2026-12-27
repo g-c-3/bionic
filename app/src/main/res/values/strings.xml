@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Myour AI</string>
+    <string name="setup_note">The first build. Chat comes next.</string>
+    <string name="version">Version %1$s</string>
+</resources>
