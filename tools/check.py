@@ -6,7 +6,10 @@ APP = pathlib.Path(__file__).resolve().parent.parent
 SECRET = re.compile(r"github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|BEGIN [A-Z ]*PRIVATE KEY")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[a-z]{2,}")
 GATED = re.compile(r"android\.webkit|java\.net\.|okhttp|HttpsURLConnection|android\.permission\.INTERNET")
-APPROVED = set()  # files allowed to hold network or web view code; see the connection register
+APPROVED = {  # files allowed to hold network or web view code; see the connection register
+    "app/src/main/AndroidManifest.xml",
+    "app/src/main/kotlin/io/github/gc3/myourai/providers/UrlTransport.kt",
+}
 errors = []
 
 def files(root):

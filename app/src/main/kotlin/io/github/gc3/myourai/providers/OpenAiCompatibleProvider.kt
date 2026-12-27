@@ -1,0 +1,65 @@
+package io.github.gc3.myourai.providers
+
+import java.io.IOException
+
+data class Endpoint(val name: String, val baseUrl: String, val model: String)
+
+/** From the provider's documentation (decision 25). */
+val GROK = Endpoint("Grok", "https://api.grok.com/v1", "grok-4.7")
+
+/** The Chat Completions format, streamed. [key] is read for each call and never kept. */
+class OpenAiCompatibleProvider(
+    private val transport: HttpTransport,
+    private val endpoint: Endpoint,
+    private val key: () -> String,
+) : ModelProvider {
+    override fun stream(request: ChatRequest): Sequence<ChatEvent> = sequence {
+        var outcome: ChatEvent = ChatEvent.Failed(ProviderFailure.Offline)
+        try {
+            val headers = mapOf(
+                "Authorization" to "Bearer ${key().trim()}",
+                "Content-Type" to "application/json",
+            )
+            transport.post("${endpoint.baseUrl}/chat/completions", headers, body(request)).use { reply ->
+                outcome = ChatEvent.Failed(ProviderFailure.Interrupted)
+                if (reply.status !in 200..299) {
+                    val error = runCatching { reply.body.readText() }.getOrDefault("")
+                    val spent = "insufficient_quota" in error
+                    outcome = ChatEvent.Failed(failureFor(reply.status, spent, reply.retryAfterSeconds))
+                    return@use
+                }
+                while (true) {
+                    val line = reply.body.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data == "[DONE]") {
+                        outcome = ChatEvent.Done
+                        break
+                    }
+                    val chunk = parseJson(data) as? Map<*, *> ?: continue
+                    if (chunk["error"] != null) break
+                    val choice = (chunk["choices"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: continue
+                    val text = (choice["delta"] as? Map<*, *>)?.get("content") as? String
+                    if (!text.isNullOrEmpty()) yield(ChatEvent.Delta(text))
+                    if (choice["finish_reason"] != null) {
+                        outcome = ChatEvent.Done
+                        break
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            // The outcome already says whether a reply had started.
+        } catch (e: IllegalArgumentException) {
+            // A reply that is not valid JSON, or a key that cannot be sent.
+        }
+        yield(outcome)
+    }
+
+    private fun body(request: ChatRequest): String {
+        val messages = buildList {
+            add("system" to request.system)
+            request.messages.forEach { add(it.role.name.lowercase() to it.text) }
+        }.joinToString(",") { (role, text) -> """{"role":"$role","content":${jsonString(text)}}""" }
+        return """{"model":${jsonString(endpoint.model)},"stream":true,"messages":[$messages]}"""
+    }
+}
