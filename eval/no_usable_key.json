@@ -1,0 +1,9 @@
+{
+  "keys": 2,
+  "turns": [
+    {"say": "Hi", "answers": [{"key": 1, "then": "rejected"}, {"key": 2, "then": "quota"}],
+     "expect": {"end": "QuotaExhausted", "asked": [1, 2], "sent": 1}},
+    {"say": "Hi", "answers": [],
+     "expect": {"end": "no_key", "asked": [], "sent": 1}}
+  ]
+}

@@ -6,11 +6,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.gc3.myourai.R
+import io.github.gc3.myourai.agent.Conversation
 import io.github.gc3.myourai.agent.TurnEvent
 import io.github.gc3.myourai.agent.personaPrompt
 import io.github.gc3.myourai.agent.takeTurn
-import io.github.gc3.myourai.providers.ChatMessage
-import io.github.gc3.myourai.providers.ChatRequest
 import io.github.gc3.myourai.providers.Endpoint
 import io.github.gc3.myourai.providers.KeyRing
 import io.github.gc3.myourai.providers.OpenAiCompatibleProvider
@@ -20,9 +19,6 @@ import io.github.gc3.myourai.providers.keyLabel
 import io.github.gc3.myourai.security.KeyBook
 import io.github.gc3.myourai.ui.keys.failureMessage
 import kotlin.concurrent.thread
-
-/** Only the latest messages go out, to spare free limits. */
-private const val SENT_HISTORY = 20
 
 data class Line(val text: String, val role: Role?)
 
@@ -35,7 +31,7 @@ object ChatSession {
         private set
     var typed by mutableStateOf("")
     var chosen by mutableStateOf<String?>(null)
-    private val history = mutableListOf<ChatMessage>()
+    private val conversation = Conversation()
     private var ring = KeyRing()
 
     fun send(context: Context, endpoint: Endpoint, book: KeyBook) {
@@ -46,8 +42,7 @@ object ChatSession {
         typed = ""
         busy = true
         lines.add(Line(question, Role.USER))
-        val messages = history.takeLast(SENT_HISTORY) + ChatMessage(Role.USER, question)
-        val request = ChatRequest(personaPrompt(book.assistantName, book.userName), messages)
+        val request = conversation.request(personaPrompt(book.assistantName, book.userName), question)
         val main = context.mainExecutor
         val turn = takeTurn(
             ring,
@@ -66,8 +61,7 @@ object ChatSession {
             is TurnEvent.Writing -> draft = event.text
             is TurnEvent.Finished -> {
                 lines.add(Line(event.text, Role.ASSISTANT))
-                history.add(ChatMessage(Role.USER, question))
-                history.add(ChatMessage(Role.ASSISTANT, event.text))
+                conversation.answered(question, event.text)
                 end()
             }
             is TurnEvent.Switched -> {

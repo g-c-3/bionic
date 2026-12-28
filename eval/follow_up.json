@@ -1,0 +1,9 @@
+{
+  "assistant": "Nova", "user": "Sam", "keys": 1,
+  "turns": [
+    {"say": "Hi", "answers": [{"key": 1, "text": ["He", "llo"], "then": "done"}],
+     "expect": {"end": "answered", "answer": "Hello", "asked": [1], "sent": 1}},
+    {"say": "And again", "answers": [{"key": 1, "text": ["Hello again"], "then": "done"}],
+     "expect": {"end": "answered", "answer": "Hello again", "asked": [1], "sent": 3}}
+  ]
+}

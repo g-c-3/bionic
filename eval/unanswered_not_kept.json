@@ -1,0 +1,11 @@
+{
+  "keys": 1,
+  "turns": [
+    {"say": "First", "answers": [{"key": 1, "then": "outage"}],
+     "expect": {"end": "Outage", "asked": [1], "sent": 1}},
+    {"say": "Second", "answers": [{"key": 1, "text": ["Half an ans"], "then": "cut"}],
+     "expect": {"end": "Interrupted", "asked": [1], "sent": 1}},
+    {"say": "Third", "answers": [{"key": 1, "text": ["Done"], "then": "done"}],
+     "expect": {"end": "answered", "answer": "Done", "asked": [1], "sent": 1}}
+  ]
+}

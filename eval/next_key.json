@@ -1,0 +1,11 @@
+{
+  "keys": 2,
+  "turns": [
+    {"say": "Hi", "answers": [
+       {"key": 1, "then": "rate_limited"},
+       {"key": 2, "text": ["Hello"], "then": "done"}],
+     "expect": {"end": "answered", "answer": "Hello", "asked": [1, 2], "sent": 1}},
+    {"say": "Still there?", "answers": [{"key": 2, "text": ["Yes"], "then": "done"}],
+     "expect": {"end": "answered", "answer": "Yes", "asked": [2], "sent": 3}}
+  ]
+}
