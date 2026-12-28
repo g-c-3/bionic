@@ -3,13 +3,16 @@ package io.github.gc3.myourai.ui.chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,11 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.GEMINI
@@ -55,7 +60,9 @@ fun ChatScreen(onSettings: () -> Unit) {
     val list = rememberLazyListState()
     val draft = ChatSession.draft
     val count = ChatSession.lines.size + if (ChatSession.busy) 1 else 0
-    LaunchedEffect(count, draft) { if (count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE) }
+    // The keyboard shrinks the list, so go to the end again when it opens.
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE) }
 
     fun send() {
         val current = book ?: return
@@ -101,6 +108,7 @@ fun ChatScreen(onSettings: () -> Unit) {
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.chat_hint)) },
                 maxLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             TextButton(
                 onClick = { send() },
