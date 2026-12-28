@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Myour AI</string>
-    <string name="setup_note">Names, keys and updates.</string>
+    <string name="setup_note">Look, names, keys and updates.</string>
     <string name="version">Version %1$s</string>
     <string name="keys_add">+ Add key</string>
     <string name="keys_add_title">Paste your key</string>
@@ -44,4 +44,8 @@
     <string name="name_user">Your name (optional)</string>
     <string name="name_save">Save names</string>
     <string name="name_sent">Both names are sent with your messages to the AI company you pick.</string>
+    <string name="theme_title">Colours</string>
+    <string name="theme_phone">Follow the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

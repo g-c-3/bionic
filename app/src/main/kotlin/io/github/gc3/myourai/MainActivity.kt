@@ -1,10 +1,14 @@
 package io.github.gc3.myourai
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,17 +22,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.ui.chat.ChatScreen
 import io.github.gc3.myourai.ui.design.AppTheme
 import io.github.gc3.myourai.ui.design.Spacing
+import io.github.gc3.myourai.ui.design.ThemeChoice
+import io.github.gc3.myourai.ui.design.ThemePicker
+import io.github.gc3.myourai.ui.design.ThemeStore
 import io.github.gc3.myourai.ui.keys.KeysSection
 import io.github.gc3.myourai.update.UpdateSection
 
@@ -38,25 +48,53 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val info = packageManager.getPackageInfo(packageName, 0)
         val version = versionLabel(info.versionName, info.longVersionCode)
+        val store = ThemeStore(this)
         setContent {
-            AppTheme { App(version) }
+            var theme by remember { mutableStateOf(store.load()) }
+            val dark = theme.isDark(isSystemInDarkTheme())
+            // The clock and battery icons must contrast with the chosen colours, not the phone's.
+            DisposableEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose {}
+            }
+            AppTheme(dark) {
+                val background = MaterialTheme.colorScheme.background.toArgb()
+                DisposableEffect(background) {
+                    window.setBackgroundDrawable(ColorDrawable(background))
+                    onDispose {}
+                }
+                App(version, theme) {
+                    theme = it
+                    store.save(it)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun App(version: String) {
+private fun App(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoice) -> Unit) {
     var settings by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = settings) { settings = false }
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding()) {
-            if (settings) SettingsScreen(version) { settings = false } else ChatScreen { settings = true }
+            if (settings) {
+                SettingsScreen(version, theme, chooseTheme) { settings = false }
+            } else {
+                ChatScreen { settings = true }
+            }
         }
     }
 }
 
 @Composable
-private fun SettingsScreen(version: String, onBack: () -> Unit) {
+private fun SettingsScreen(
+    version: String,
+    theme: ThemeChoice,
+    chooseTheme: (ThemeChoice) -> Unit,
+    onBack: () -> Unit,
+) {
     Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -73,6 +111,7 @@ private fun SettingsScreen(version: String, onBack: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Text(stringResource(R.string.setup_note), textAlign = TextAlign.Center)
+            ThemePicker(theme, chooseTheme)
             KeysSection()
             UpdateSection()
             Text(
