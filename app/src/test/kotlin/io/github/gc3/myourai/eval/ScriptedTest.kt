@@ -61,7 +61,7 @@ class ScriptedTest {
         }
     }
 
-    private fun events(answer: Map<*, *>): Array<ChatEvent> {
+    private fun events(answer: Map<String, Any?>): Array<ChatEvent> {
         val text = answer["text"]?.list().orEmpty().map { ChatEvent.Delta(it as String) }
         val end = when (val then = answer.getValue("then")) {
             "done" -> ChatEvent.Done
@@ -75,7 +75,8 @@ class ScriptedTest {
         return (text + listOfNotNull(end)).toTypedArray()
     }
 
-    private fun Any?.map() = this as Map<*, *>
+    @Suppress("UNCHECKED_CAST") // Keys of parsed JSON objects are always strings.
+    private fun Any?.map() = this as Map<String, Any?>
     private fun Any?.list() = this as List<*>
     private fun Any?.number() = (this as Double).toInt()
 }
