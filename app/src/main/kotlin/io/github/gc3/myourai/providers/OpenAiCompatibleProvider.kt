@@ -15,7 +15,8 @@ val GEMINI = Endpoint(
     "https://generativelanguage.googleapis.com/v1beta/openai",
     "gemini-3.8-flash",
 )
-val ENDPOINTS = listOf(GEMINI, GROK)
+val GROQ = Endpoint("groq", "Groq", "Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b")
+val ENDPOINTS = listOf(GEMINI, GROQ, GROK)
 
 /** The Chat Completions format, streamed. [key] is read for each call and never kept. */
 class OpenAiCompatibleProvider(
