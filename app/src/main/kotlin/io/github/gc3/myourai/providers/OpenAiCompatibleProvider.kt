@@ -13,7 +13,7 @@ val GEMINI = Endpoint(
     "Gemini",
     "Google",
     "https://generativelanguage.googleapis.com/v1beta/openai",
-    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
 )
 val GROQ = Endpoint("groq", "Groq", "Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b")
 val ENDPOINTS = listOf(GEMINI, GROQ, GROK)
