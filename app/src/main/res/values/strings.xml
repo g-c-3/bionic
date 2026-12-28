@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Myour AI</string>
-    <string name="setup_note">Add a key below. Chat comes next.</string>
+    <string name="setup_note">Your keys and updates.</string>
     <string name="version">Version %1$s</string>
     <string name="keys_add">+ Add key</string>
     <string name="keys_add_title">Paste your key</string>
@@ -27,4 +27,17 @@
     <string name="test_reply">%1$s replied: %2$s</string>
     <string name="consent_gemini_free">On Google’s free tier, Google may use what you send to improve its products, and people may read it.</string>
     <string name="test_no_credit">%1$s has no credit on this account. The key itself may be fine.</string>
+    <string name="chat_settings">Settings</string>
+    <string name="chat_back">Back to chat</string>
+    <string name="chat_hint">Message</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_using">Using %1$s.</string>
+    <string name="chat_no_key">No %1$s key can be used just now. Wait a little, or check your keys in Settings.</string>
+    <string name="chat_add_key">Open Settings and add a key to start.</string>
+    <string name="chat_empty">Say hello. Chats are not saved yet: closing the app clears them.</string>
+    <string name="chat_consent">Your messages in this chat and your key will be sent to %1$s (%2$s). Its terms apply.</string>
+    <string name="chat_agree">Agree and send</string>
+    <string name="consent_groq_data">Groq says it does not keep them by default, but may log them for up to 30 days to fix problems or stop abuse.</string>
+    <string name="consent_grok_data">xAI says it does not train on them without your permission.</string>
 </resources>

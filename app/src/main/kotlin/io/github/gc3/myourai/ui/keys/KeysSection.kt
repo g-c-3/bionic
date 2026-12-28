@@ -174,15 +174,6 @@ fun KeysSection() {
 @Composable
 private fun resultText(endpoint: Endpoint, label: String, result: Result): String {
     if (result.testing) return stringResource(R.string.test_running)
-    return when (val failure = result.failure) {
-        null -> stringResource(R.string.test_works, label)
-        ProviderFailure.KeyRejected -> stringResource(R.string.test_rejected, label)
-        ProviderFailure.QuotaExhausted -> stringResource(R.string.test_spent, label)
-        ProviderFailure.NoCredit -> stringResource(R.string.test_no_credit, label)
-        is ProviderFailure.RateLimited -> stringResource(R.string.test_busy, label)
-        ProviderFailure.Outage -> stringResource(R.string.test_outage, endpoint.name)
-        ProviderFailure.Offline -> stringResource(R.string.test_offline)
-        ProviderFailure.Interrupted -> stringResource(R.string.test_cut)
-        is ProviderFailure.Other -> stringResource(R.string.test_other, failure.status)
-    }
+    val failure = result.failure ?: return stringResource(R.string.test_works, label)
+    return failureMessage(LocalContext.current, endpoint, label, failure)
 }
