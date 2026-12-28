@@ -20,6 +20,7 @@ class PersonaTest {
         val prompt = personaPrompt("Nova", "Sam", Formality.FORMAL)
         assertTrue(prompt.startsWith("You are Nova,"))
         assertTrue("Call the user Sam." in prompt)
+        assertTrue("Never promise to remember" in prompt)
         assertTrue(Formality.FORMAL.instruction in prompt)
         assertFalse("Call the user" in personaPrompt("Nova"))
     }

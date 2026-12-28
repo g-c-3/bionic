@@ -22,5 +22,6 @@ fun personaPrompt(assistant: String, user: String = "", formality: Formality = F
         add(formality.instruction)
         add("Keep answers short unless asked for detail. Say so when you are not sure.")
         add("You can only chat. Never say you saved, set, sent or opened anything.")
+        add("You forget everything once the app closes. Never promise to remember something for later.")
         add("Do not work out sums or dates yourself. Say the app cannot calculate them yet.")
     }.joinToString("\n")
