@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Myour AI</string>
-    <string name="setup_note">Your keys and updates.</string>
+    <string name="setup_note">Names, keys and updates.</string>
     <string name="version">Version %1$s</string>
     <string name="keys_add">+ Add key</string>
     <string name="keys_add_title">Paste your key</string>
@@ -36,8 +36,12 @@
     <string name="chat_no_key">No %1$s key can be used just now. Wait a little, or check your keys in Settings.</string>
     <string name="chat_add_key">Open Settings and add a key to start.</string>
     <string name="chat_empty">Say hello. Chats are not saved yet: closing the app clears them.</string>
-    <string name="chat_consent">Your messages in this chat and your key will be sent to %1$s (%2$s). Its terms apply.</string>
+    <string name="chat_consent">Your messages in this chat, any names you set and your key will be sent to %1$s (%2$s). Its terms apply.</string>
     <string name="chat_agree">Agree and send</string>
     <string name="consent_groq_data">Groq says it does not keep them by default, but may log them for up to 30 days to fix problems or stop abuse.</string>
     <string name="consent_grok_data">xAI says it does not train on them without your permission.</string>
+    <string name="name_assistant">Assistant’s name</string>
+    <string name="name_user">Your name (optional)</string>
+    <string name="name_save">Save names</string>
+    <string name="name_sent">Both names are sent with your messages to the AI company you pick.</string>
 </resources>

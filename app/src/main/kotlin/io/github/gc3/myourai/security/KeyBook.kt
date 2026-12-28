@@ -1,28 +1,40 @@
 package io.github.gc3.myourai.security
 
+import io.github.gc3.myourai.agent.cleanName
 import io.github.gc3.myourai.providers.ApiKey
 import io.github.gc3.myourai.providers.KeyRing
 import io.github.gc3.myourai.providers.KeySlot
 import io.github.gc3.myourai.providers.jsonString
 import io.github.gc3.myourai.providers.parseJson
 
-/** The saved keys, their secrets and the consent to use them. Not a data class, so it never prints a secret. */
+/** Everything saved so far: keys, their secrets, consent and the two names. Not a data class, so it never prints a secret. */
 class KeyBook(
     val ring: KeyRing = KeyRing(),
     private val secrets: Map<String, String> = emptyMap(),
     /** Providers the user has agreed to send to. */
     val consented: Set<String> = emptySet(),
+    val assistantName: String = "",
+    val userName: String = "",
 ) {
     fun secret(id: String): String = secrets.getValue(id)
 
     fun add(id: String, providerId: String, secret: String) =
-        KeyBook(ring.add(id, providerId), secrets + (id to secret.trim()), consented)
+        copy(ring = ring.add(id, providerId), secrets = secrets + (id to secret.trim()))
 
-    fun remove(id: String) = KeyBook(ring.remove(id), secrets - id, consented)
+    fun remove(id: String) = copy(ring = ring.remove(id), secrets = secrets - id)
 
-    fun consent(providerId: String) = KeyBook(ring, secrets, consented + providerId)
+    fun consent(providerId: String) = copy(consented = consented + providerId)
 
-    fun withRing(changed: KeyRing) = KeyBook(changed, secrets, consented)
+    fun withNames(assistant: String, user: String) =
+        copy(assistantName = cleanName(assistant), userName = cleanName(user))
+
+    private fun copy(
+        ring: KeyRing = this.ring,
+        secrets: Map<String, String> = this.secrets,
+        consented: Set<String> = this.consented,
+        assistantName: String = this.assistantName,
+        userName: String = this.userName,
+    ) = KeyBook(ring, secrets, consented, assistantName, userName)
 
     fun encode(): String {
         val highest = ring.highest.entries.joinToString(",") { "${jsonString(it.key)}:${it.value}" }
@@ -31,7 +43,8 @@ class KeyBook(
                 """"number":${key.number},"secret":${jsonString(secret(key.id))}}"""
         }
         val agreed = consented.joinToString(",") { jsonString(it) }
-        return """{"consented":[$agreed],"highest":{$highest},"keys":[$keys]}"""
+        val names = """"assistant":${jsonString(assistantName)},"user":${jsonString(userName)}"""
+        return """{$names,"consented":[$agreed],"highest":{$highest},"keys":[$keys]}"""
     }
 
     companion object {
@@ -51,7 +64,13 @@ class KeyBook(
                 is Boolean -> if (stored) setOf("grok") else emptySet()
                 else -> (stored as List<*>).map { it as String }.toSet()
             }
-            return KeyBook(KeyRing(slots, highest), secrets, consented)
+            return KeyBook(
+                KeyRing(slots, highest),
+                secrets,
+                consented,
+                root["assistant"] as? String ?: "",
+                root["user"] as? String ?: "",
+            )
         }
     }
 }

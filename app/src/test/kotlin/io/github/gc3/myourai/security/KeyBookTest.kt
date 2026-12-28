@@ -17,7 +17,16 @@ class KeyBookTest {
     @Test
     fun oldConsentCoversOnlyGrok() {
         val old = """{"consented":true,"highest":{},"keys":[]}"""
-        assertEquals(setOf("grok"), KeyBook.decode(old).consented)
+        val loaded = KeyBook.decode(old)
+        assertEquals(setOf("grok"), loaded.consented)
+        assertEquals("", loaded.assistantName)
+    }
+
+    @Test
+    fun namesAreKeptThroughKeyChanges() {
+        val book = KeyBook().withNames(" Nova\n", "Sam").add("a", "groq", "x").remove("a")
+        val loaded = KeyBook.decode(book.encode())
+        assertEquals("Nova" to "Sam", loaded.assistantName to loaded.userName)
     }
 
     @Test

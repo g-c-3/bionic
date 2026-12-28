@@ -82,6 +82,7 @@ fun KeysSection() {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
+        NamesFields(current, ::keep)
         for (endpoint in ENDPOINTS) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(endpoint.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)

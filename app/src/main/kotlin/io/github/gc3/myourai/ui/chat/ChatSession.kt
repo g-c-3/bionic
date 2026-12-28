@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.gc3.myourai.R
-import io.github.gc3.myourai.agent.DEFAULT_NAME
 import io.github.gc3.myourai.agent.TurnEvent
 import io.github.gc3.myourai.agent.personaPrompt
 import io.github.gc3.myourai.agent.takeTurn
@@ -48,7 +47,7 @@ object ChatSession {
         busy = true
         lines.add(Line(question, Role.USER))
         val messages = history.takeLast(SENT_HISTORY) + ChatMessage(Role.USER, question)
-        val request = ChatRequest(personaPrompt(DEFAULT_NAME), messages)
+        val request = ChatRequest(personaPrompt(book.assistantName, book.userName), messages)
         val main = context.mainExecutor
         val turn = takeTurn(
             ring,

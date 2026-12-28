@@ -40,6 +40,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.gc3.myourai.R
+import io.github.gc3.myourai.agent.assistantName
 import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.GEMINI
 import io.github.gc3.myourai.providers.GROQ
@@ -73,7 +74,7 @@ fun ChatScreen(onSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(Spacing.medium)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.app_name),
+                assistantName(book?.assistantName.orEmpty()),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
