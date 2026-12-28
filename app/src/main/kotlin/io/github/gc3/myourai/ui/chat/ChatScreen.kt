@@ -30,6 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.GEMINI
@@ -154,7 +158,16 @@ private fun Bubble(line: Line) {
             },
             shape = MaterialTheme.shapes.large,
         ) {
-            SelectionContainer { Text(line.text, Modifier.padding(Spacing.medium)) }
+            SelectionContainer { Text(styled(line), Modifier.padding(Spacing.medium)) }
         }
+    }
+}
+
+private fun styled(line: Line): AnnotatedString {
+    if (line.role != Role.ASSISTANT) return AnnotatedString(line.text)
+    val reply = marked(line.text)
+    return buildAnnotatedString {
+        append(reply.text)
+        for (range in reply.bold) addStyle(SpanStyle(fontWeight = FontWeight.Bold), range.first, range.last + 1)
     }
 }
