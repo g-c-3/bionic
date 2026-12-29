@@ -40,6 +40,7 @@
     <string name="chat_agree">Agree and send</string>
     <string name="consent_groq_data">Groq says it does not keep them by default, but may log them for up to 30 days to fix problems or stop abuse.</string>
     <string name="consent_grok_data">xAI says it does not train on them without your permission.</string>
+    <string name="consent_meta_data">Meta charges for this and asks for a payment method. It says it does not train on what is sent to the model this app uses.</string>
     <string name="name_assistant">Assistant’s name</string>
     <string name="name_user">Your name (optional)</string>
     <string name="name_save">Save names</string>

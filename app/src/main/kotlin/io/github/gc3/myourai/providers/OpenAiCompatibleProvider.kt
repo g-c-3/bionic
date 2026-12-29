@@ -16,7 +16,9 @@ val GEMINI = Endpoint(
     "gemini-3.5-flash-lite",
 )
 val GROQ = Endpoint("groq", "Groq", "Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b")
-val ENDPOINTS = listOf(GEMINI, GROQ, GROK)
+// The standard model: Meta trains on what is sent to its "-contributor" ones.
+val META = Endpoint("meta", "Meta", "Meta", "https://api.meta.ai/v1", "muse-spark-1.3")
+val ENDPOINTS = listOf(GEMINI, GROQ, GROK, META)
 
 /** The Chat Completions format, streamed. [key] is read for each call and never kept. */
 class OpenAiCompatibleProvider(

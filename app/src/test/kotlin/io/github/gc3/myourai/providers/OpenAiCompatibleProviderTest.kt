@@ -2,6 +2,7 @@ package io.github.gc3.myourai.providers
 
 import java.io.IOException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class OpenAiCompatibleProviderTest {
@@ -68,5 +69,11 @@ class OpenAiCompatibleProviderTest {
         val transport = HttpTransport { _, _, _ -> throw IOException() }
         val events = OpenAiCompatibleProvider(transport, GROK) { "test" }.stream(request).toList()
         assertEquals(listOf(ChatEvent.Failed(ProviderFailure.Offline)), events)
+    }
+
+    @Test
+    fun metaUsesTheModelThatIsNotTrainedOn() {
+        assertEquals("api.meta.ai", META.host)
+        assertFalse(META.model.endsWith("-contributor"))
     }
 }
