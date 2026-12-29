@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.ui.chat.ChatScreen
+import io.github.gc3.myourai.ui.chat.ChatSettings
 import io.github.gc3.myourai.ui.design.AppTheme
 import io.github.gc3.myourai.ui.design.Spacing
 import io.github.gc3.myourai.ui.design.ThemeChoice
@@ -113,6 +114,7 @@ private fun SettingsScreen(
             Text(stringResource(R.string.setup_note), textAlign = TextAlign.Center)
             ThemePicker(theme, chooseTheme)
             KeysSection()
+            ChatSettings()
             UpdateSection()
             Text(
                 stringResource(R.string.version, version),

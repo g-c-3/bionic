@@ -48,4 +48,13 @@
     <string name="theme_phone">Follow the phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="chat_store_unreadable">The saved chat could not be opened. It has been left as it is, and this chat may not be saved.</string>
+    <string name="chat_save_failed">That answer could not be saved on the phone.</string>
+    <string name="chat_delete_failed">The saved chat could not be deleted.</string>
+    <string name="chats_delete">Delete saved chat</string>
+    <string name="chats_delete_title">Delete the saved chat?</string>
+    <string name="chats_delete_text">All messages are removed from this phone. This cannot be undone.</string>
+    <string name="licences">Open-source licences</string>
+    <string name="licences_apache">AndroidX and Kotlin libraries: Apache License 2.0.\n</string>
+    <string name="close">Close</string>
 </resources>

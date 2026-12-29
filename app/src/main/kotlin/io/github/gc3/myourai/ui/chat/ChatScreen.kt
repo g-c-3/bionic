@@ -65,6 +65,8 @@ fun ChatScreen(onSettings: () -> Unit) {
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE) }
 
+    LaunchedEffect(Unit) { ChatSession.open(context) }
+
     fun send() {
         val current = book ?: return
         val target = endpoint ?: return
@@ -113,7 +115,7 @@ fun ChatScreen(onSettings: () -> Unit) {
             )
             TextButton(
                 onClick = { send() },
-                enabled = endpoint != null && !ChatSession.busy && ChatSession.typed.isNotBlank(),
+                enabled = endpoint != null && ChatSession.ready && !ChatSession.busy && ChatSession.typed.isNotBlank(),
             ) { Text(stringResource(R.string.chat_send)) }
         }
     }

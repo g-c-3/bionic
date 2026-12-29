@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
 }
 
 // Version = digits of the CI run number: (N / 100).(tens).(ones).
@@ -22,6 +23,11 @@ android {
         targetSdk = 36
         versionCode = run
         versionName = "${run / 100}.${run / 10 % 10}.${run % 10}"
+
+        // Both phone processors, and the one of the CI emulator so that the tested APK is the released one.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -66,5 +72,8 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.room3.runtime)
+    implementation(libs.sqlcipher)
+    ksp(libs.room3.compiler)
     testImplementation(libs.junit)
 }

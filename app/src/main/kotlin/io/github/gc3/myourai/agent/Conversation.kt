@@ -14,6 +14,8 @@ class Conversation {
     fun request(system: String, question: String): ChatRequest =
         ChatRequest(system, history.takeLast(SENT_HISTORY) + ChatMessage(Role.USER, question))
 
+    fun clear() = history.clear()
+
     fun answered(question: String, answer: String) {
         history.add(ChatMessage(Role.USER, question))
         history.add(ChatMessage(Role.ASSISTANT, answer))
