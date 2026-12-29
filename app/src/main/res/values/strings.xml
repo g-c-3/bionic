@@ -43,6 +43,10 @@
     <string name="name_assistant">Assistant’s name</string>
     <string name="name_user">Your name (optional)</string>
     <string name="name_save">Save names</string>
+    <string name="name_say">How to say it (optional)</string>
+    <string name="name_say_hint">Spell it as it sounds</string>
+    <string name="name_hear">Hear the name</string>
+    <string name="name_no_voice">The name could not be read aloud. In the phone’s settings, look for text-to-speech and add a voice that works offline.</string>
     <string name="name_sent">Both names are sent with your messages to the AI company you pick.</string>
     <string name="theme_title">Colours</string>
     <string name="theme_phone">Follow the phone</string>

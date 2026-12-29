@@ -30,6 +30,12 @@ class KeyBookTest {
     }
 
     @Test
+    fun pronunciationIsKeptThroughKeyChanges() {
+        val book = KeyBook().withNames("Gokul", "", " Go-cool ").add("a", "groq", "x").consent("groq")
+        assertEquals("Go-cool", KeyBook.decode(book.encode()).pronunciation)
+    }
+
+    @Test
     fun damagedTextIsRefused() {
         assertThrows(Exception::class.java) { KeyBook.decode("""{"keys":[{}]}""") }
     }

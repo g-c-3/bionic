@@ -7,7 +7,7 @@ import io.github.gc3.myourai.providers.KeySlot
 import io.github.gc3.myourai.providers.jsonString
 import io.github.gc3.myourai.providers.parseJson
 
-/** Everything saved so far: keys, their secrets, consent and the two names. Not a data class, so it never prints a secret. */
+/** Everything saved so far: keys, their secrets, consent, the two names and how to say the first. Not a data class, so it never prints a secret. */
 class KeyBook(
     val ring: KeyRing = KeyRing(),
     private val secrets: Map<String, String> = emptyMap(),
@@ -15,6 +15,8 @@ class KeyBook(
     val consented: Set<String> = emptySet(),
     val assistantName: String = "",
     val userName: String = "",
+    /** How the assistant's name is said, when the spelling misleads the voice. */
+    val pronunciation: String = "",
 ) {
     fun secret(id: String): String = secrets.getValue(id)
 
@@ -25,8 +27,8 @@ class KeyBook(
 
     fun consent(providerId: String) = copy(consented = consented + providerId)
 
-    fun withNames(assistant: String, user: String) =
-        copy(assistantName = cleanName(assistant), userName = cleanName(user))
+    fun withNames(assistant: String, user: String, say: String = "") =
+        copy(assistantName = cleanName(assistant), userName = cleanName(user), pronunciation = cleanName(say))
 
     private fun copy(
         ring: KeyRing = this.ring,
@@ -34,7 +36,8 @@ class KeyBook(
         consented: Set<String> = this.consented,
         assistantName: String = this.assistantName,
         userName: String = this.userName,
-    ) = KeyBook(ring, secrets, consented, assistantName, userName)
+        pronunciation: String = this.pronunciation,
+    ) = KeyBook(ring, secrets, consented, assistantName, userName, pronunciation)
 
     fun encode(): String {
         val highest = ring.highest.entries.joinToString(",") { "${jsonString(it.key)}:${it.value}" }
@@ -43,7 +46,7 @@ class KeyBook(
                 """"number":${key.number},"secret":${jsonString(secret(key.id))}}"""
         }
         val agreed = consented.joinToString(",") { jsonString(it) }
-        val names = """"assistant":${jsonString(assistantName)},"user":${jsonString(userName)}"""
+        val names = """"assistant":${jsonString(assistantName)},"user":${jsonString(userName)},"say":${jsonString(pronunciation)}"""
         return """{$names,"consented":[$agreed],"highest":{$highest},"keys":[$keys]}"""
     }
 
@@ -70,6 +73,7 @@ class KeyBook(
                 consented,
                 root["assistant"] as? String ?: "",
                 root["user"] as? String ?: "",
+                root["say"] as? String ?: "",
             )
         }
     }
