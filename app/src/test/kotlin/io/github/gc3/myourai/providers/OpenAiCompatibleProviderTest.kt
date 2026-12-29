@@ -76,4 +76,10 @@ class OpenAiCompatibleProviderTest {
         assertEquals("api.meta.ai", META.host)
         assertFalse(META.model.endsWith("-contributor"))
     }
+
+    @Test
+    fun openRouterStaysFreeAndRefusesDataCollection() {
+        assertEquals("openrouter/free", OPENROUTER.model)
+        assertEquals(mapOf("data_collection" to "deny"), (parseJson("{\"a\":0${OPENROUTER.extra}}") as Map<*, *>)["provider"])
+    }
 }

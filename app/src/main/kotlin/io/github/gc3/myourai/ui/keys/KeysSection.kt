@@ -32,6 +32,7 @@ import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.Endpoint
 import io.github.gc3.myourai.providers.GEMINI
 import io.github.gc3.myourai.providers.META
+import io.github.gc3.myourai.providers.OPENROUTER
 import io.github.gc3.myourai.providers.OpenAiCompatibleProvider
 import io.github.gc3.myourai.providers.ProviderFailure
 import io.github.gc3.myourai.providers.Role
@@ -161,6 +162,7 @@ fun KeysSection() {
                     Text(stringResource(R.string.consent_text, endpoint.company, endpoint.host))
                     if (endpoint == GEMINI) Text(stringResource(R.string.consent_gemini_free))
                     if (endpoint == META) Text(stringResource(R.string.consent_meta_data))
+                    if (endpoint == OPENROUTER) Text(stringResource(R.string.consent_openrouter_data))
                 }
             },
             confirmButton = {

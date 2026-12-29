@@ -45,6 +45,7 @@ import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.GEMINI
 import io.github.gc3.myourai.providers.GROQ
 import io.github.gc3.myourai.providers.META
+import io.github.gc3.myourai.providers.OPENROUTER
 import io.github.gc3.myourai.providers.Role
 import io.github.gc3.myourai.security.KeystoreVault
 import io.github.gc3.myourai.ui.design.Spacing
@@ -134,6 +135,7 @@ fun ChatScreen(onSettings: () -> Unit) {
                                 GEMINI -> R.string.consent_gemini_free
                                 GROQ -> R.string.consent_groq_data
                                 META -> R.string.consent_meta_data
+                                OPENROUTER -> R.string.consent_openrouter_data
                                 else -> R.string.consent_grok_data
                             },
                         ),

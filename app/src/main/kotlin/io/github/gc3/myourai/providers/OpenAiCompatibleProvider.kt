@@ -2,7 +2,15 @@ package io.github.gc3.myourai.providers
 
 import java.io.IOException
 
-data class Endpoint(val id: String, val name: String, val company: String, val baseUrl: String, val model: String) {
+data class Endpoint(
+    val id: String,
+    val name: String,
+    val company: String,
+    val baseUrl: String,
+    val model: String,
+    /** Extra fields for every request, as JSON members starting with a comma. */
+    val extra: String = "",
+) {
     val host: String get() = baseUrl.removePrefix("https://").substringBefore('/')
 }
 
@@ -18,7 +26,16 @@ val GEMINI = Endpoint(
 val GROQ = Endpoint("groq", "Groq", "Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b")
 // The standard model: Meta trains on what is sent to its "-contributor" ones.
 val META = Endpoint("meta", "Meta", "Meta", "https://api.meta.ai/v1", "muse-spark-1.3")
-val ENDPOINTS = listOf(GEMINI, GROQ, GROK, META)
+// Free models only, and only from companies that do not collect what is sent (decision 42).
+val OPENROUTER = Endpoint(
+    "openrouter",
+    "OpenRouter",
+    "OpenRouter",
+    "https://openrouter.ai/api/v1",
+    "openrouter/free",
+    ""","provider":{"data_collection":"deny"}""",
+)
+val ENDPOINTS = listOf(GEMINI, GROQ, GROK, META, OPENROUTER)
 
 /** The Chat Completions format, streamed. [key] is read for each call and never kept. */
 class OpenAiCompatibleProvider(
@@ -86,6 +103,6 @@ class OpenAiCompatibleProvider(
             add("system" to request.system)
             request.messages.forEach { add(it.role.name.lowercase() to it.text) }
         }.joinToString(",") { (role, text) -> """{"role":"$role","content":${jsonString(text)}}""" }
-        return """{"model":${jsonString(endpoint.model)},"stream":true,"messages":[$messages]}"""
+        return """{"model":${jsonString(endpoint.model)},"stream":true,"messages":[$messages]${endpoint.extra}}"""
     }
 }
