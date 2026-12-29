@@ -1,10 +1,16 @@
 package io.github.gc3.myourai.ui.chat
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -13,22 +19,44 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.gc3.myourai.R
+import io.github.gc3.myourai.ui.design.Spacing
 
 @Composable
 fun ChatSettings() {
     val context = LocalContext.current.applicationContext
     var asking by remember { mutableStateOf(false) }
     var licences by remember { mutableStateOf(false) }
+    val prefs = remember { ScreenPrefs(context) }
+    var clearOnClose by remember { mutableStateOf(prefs.clearOnClose) }
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
     Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = clearOnClose, role = Role.Switch) {
+                    clearOnClose = it
+                    prefs.clearOnClose = it
+                }
+                .padding(vertical = Spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.clear_on_close))
+                Text(stringResource(R.string.clear_on_close_note))
+            }
+            Switch(checked = clearOnClose, onCheckedChange = null)
+        }
         TextButton(
             onClick = { asking = true },
-            enabled = ChatSession.ready && !ChatSession.busy && ChatSession.lines.isNotEmpty(),
+            enabled = ChatSession.ready && !ChatSession.busy && ChatSession.hasSaved,
         ) { Text(stringResource(R.string.chats_delete)) }
         TextButton(onClick = { licences = true }) { Text(stringResource(R.string.licences)) }
     }

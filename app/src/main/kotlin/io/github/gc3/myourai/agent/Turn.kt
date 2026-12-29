@@ -11,6 +11,8 @@ sealed interface TurnEvent {
     data class Finished(val text: String) : TurnEvent
     /** The answer starts again on [to]; drop what [from] wrote. */
     data class Switched(val from: ApiKey, val failure: ProviderFailure, val to: ApiKey) : TurnEvent
+    /** Another company takes over (see [takeAutoTurn]); drop what was written. */
+    data class Moved(val key: ApiKey, val failure: ProviderFailure, val to: String) : TurnEvent
     data class Failed(val key: ApiKey, val failure: ProviderFailure, val detail: String?) : TurnEvent
     data object NoUsableKey : TurnEvent
 }

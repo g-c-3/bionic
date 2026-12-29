@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.assistantName
 import io.github.gc3.myourai.providers.ENDPOINTS
+import io.github.gc3.myourai.providers.Endpoint
 import io.github.gc3.myourai.providers.GEMINI
 import io.github.gc3.myourai.providers.GROQ
 import io.github.gc3.myourai.providers.META
@@ -57,22 +59,24 @@ fun ChatScreen(onSettings: () -> Unit) {
     var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
     var asking by remember { mutableStateOf(false) }
     val usable = ENDPOINTS.filter { e -> book?.ring?.slots?.any { it.key.providerId == e.id } == true }
+    val auto = ChatSession.chosen == AUTO && usable.size > 1
     val endpoint = usable.firstOrNull { it.id == ChatSession.chosen } ?: usable.firstOrNull()
+    val targets = if (auto) usable else listOfNotNull(endpoint)
     // A separate yes from the one for testing: this sends what the user writes.
-    val consent = "chat:${endpoint?.id}"
+    fun consent(target: Endpoint) = "chat:${target.id}"
+    val missing = targets.filter { consent(it) !in book?.consented.orEmpty() }
     val list = rememberLazyListState()
     val draft = ChatSession.draft
     val count = ChatSession.lines.size + if (ChatSession.busy) 1 else 0
     // The keyboard shrinks the list, so go to the end again when it opens.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE) }
+    LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1 + if (ChatSession.hidden > 0) 1 else 0, Int.MAX_VALUE) }
 
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
     fun send() {
         val current = book ?: return
-        val target = endpoint ?: return
-        if (consent in current.consented) ChatSession.send(context, target, current) else asking = true
+        if (missing.isEmpty()) ChatSession.send(context, targets, current) else asking = true
     }
 
     Column(Modifier.fillMaxSize().padding(Spacing.medium)) {
@@ -83,19 +87,29 @@ fun ChatScreen(onSettings: () -> Unit) {
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
+            TextButton(
+                onClick = { ChatSession.clearScreen(context) },
+                enabled = ChatSession.ready && !ChatSession.busy && ChatSession.lines.isNotEmpty(),
+            ) { Text(stringResource(R.string.chat_clear)) }
             TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            if (usable.size > 1) Choice(stringResource(R.string.chat_auto), auto) { ChatSession.chosen = AUTO }
             for (option in usable) {
-                val pick = { ChatSession.chosen = option.id }
-                if (option == endpoint) {
-                    Button(onClick = pick) { Text(option.name) }
-                } else {
-                    OutlinedButton(onClick = pick, enabled = !ChatSession.busy) { Text(option.name) }
-                }
+                Choice(option.name, !auto && option == endpoint) { ChatSession.chosen = option.id }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+            if (ChatSession.hidden > 0) {
+                item {
+                    TextButton(onClick = { ChatSession.showEarlier(context) }, enabled = !ChatSession.busy) {
+                        Text(stringResource(R.string.chat_show_earlier))
+                    }
+                }
+            }
             if (count == 0) {
                 item {
                     Text(stringResource(if (endpoint == null) R.string.chat_add_key else R.string.chat_empty))
@@ -122,39 +136,50 @@ fun ChatScreen(onSettings: () -> Unit) {
         }
     }
 
-    if (asking && endpoint != null) {
+    if (asking && missing.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.consent_title, endpoint.company)) },
+            title = { Text(stringResource(R.string.consent_title, missing.joinToString { it.company })) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.chat_consent, endpoint.company, endpoint.host))
-                    Text(
-                        stringResource(
-                            when (endpoint) {
-                                GEMINI -> R.string.consent_gemini_free
-                                GROQ -> R.string.consent_groq_data
-                                META -> R.string.consent_meta_data
-                                OPENROUTER -> R.string.consent_openrouter_data
-                                else -> R.string.consent_grok_data
-                            },
-                        ),
-                    )
+                    if (auto) Text(stringResource(R.string.consent_auto))
+                    for (target in missing) {
+                        Text(stringResource(R.string.chat_consent, target.company, target.host))
+                        Text(stringResource(consentNote(target)))
+                    }
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     asking = false
-                    book?.consent(consent)?.let { agreed ->
+                    book?.let { current ->
+                        val agreed = missing.fold(current) { so, target -> so.consent(consent(target)) }
                         if (runCatching { vault.save(agreed) }.isSuccess) {
                             book = agreed
-                            ChatSession.send(context, endpoint, agreed)
+                            ChatSession.send(context, targets, agreed)
                         }
                     }
                 }) { Text(stringResource(R.string.chat_agree)) }
             },
             dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+private fun consentNote(endpoint: Endpoint): Int = when (endpoint) {
+    GEMINI -> R.string.consent_gemini_free
+    GROQ -> R.string.consent_groq_data
+    META -> R.string.consent_meta_data
+    OPENROUTER -> R.string.consent_openrouter_data
+    else -> R.string.consent_grok_data
+}
+
+@Composable
+private fun Choice(name: String, chosen: Boolean, pick: () -> Unit) {
+    if (chosen) {
+        Button(onClick = pick) { Text(name) }
+    } else {
+        OutlinedButton(onClick = pick, enabled = !ChatSession.busy) { Text(name) }
     }
 }
 
@@ -175,6 +200,7 @@ private fun Bubble(line: Line) {
         ) {
             SelectionContainer { Text(styled(line), Modifier.padding(Spacing.medium)) }
         }
+        line.from?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
     }
 }
 

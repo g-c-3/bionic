@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.ui.chat.ChatScreen
+import io.github.gc3.myourai.ui.chat.ChatSession
 import io.github.gc3.myourai.ui.chat.ChatSettings
 import io.github.gc3.myourai.ui.design.AppTheme
 import io.github.gc3.myourai.ui.design.Spacing
@@ -46,6 +47,7 @@ import io.github.gc3.myourai.update.UpdateSection
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ChatSession.startedAnew(this)
         enableEdgeToEdge()
         val info = packageManager.getPackageInfo(packageName, 0)
         val version = versionLabel(info.versionName, info.longVersionCode)
