@@ -3,7 +3,8 @@
     <string name="update_button">Update app</string>
     <string name="update_checking">Checking and downloading…</string>
     <string name="update_current">You have the newest version.</string>
-    <string name="update_confirm">Confirm the update in Android’s window.</string>
+    <string name="update_confirm">Downloaded the full app. Confirm the update in Android’s window.</string>
+    <string name="update_confirm_patch">Downloaded only the changes. Confirm the update in Android’s window.</string>
     <string name="update_allow">Allow installs from this app, then come back and tap Update again.</string>
     <string name="update_cancelled">Update cancelled.</string>
     <string name="update_failed">The update did not work. Check your connection and try again.</string>
