@@ -47,7 +47,7 @@ jobs:
           extra=""
           [ -f gradle/verification-metadata.xml ] || extra="--write-verification-metadata sha256"
           if ! gradle $extra testSideloadDebugUnitTest assembleSideloadRelease assemblePlayRelease --stacktrace 2>&1 | tee build.log; then
-            log=$( (grep -E '^e: |^w: file|^error:' build.log; grep -A30 'What went wrong' build.log | grep -v '^> Task'; grep -A30 'issues were found' build.log) | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            log=$( (grep -E '^e: |^w: file|^error:' build.log; grep -A30 'What went wrong' build.log | grep -v '^> Task'; grep -A30 'issues were found' build.log) | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' || true)
             echo "::error title=Build failed::$log"
             exit 1
           fi
@@ -82,5 +82,13 @@ jobs:
           v="$((n / 100)).$((n / 10 % 10)).$((n % 10))"
           apk="Myour-AI-$v.apk"
           cp app/build/outputs/apk/sideload/release/app-sideload-release.apk "$apk"
-          gh release create "v$v" "$apk" --title "Myour AI $v" --notes "Build $n" --target "$GITHUB_SHA"
+          # Changes-only downloads from the three releases before this one.
+          patches=""
+          for tag in $(gh release list --limit 3 --exclude-drafts --json tagName --jq '.[].tagName'); do
+            mkdir -p "old/$tag"
+            gh release download "$tag" --pattern '*.apk' --dir "old/$tag"
+            python3 tools/make_patch.py "old/$tag"/*.apk "$apk" "from-${tag#v}.patch"
+            patches="$patches from-${tag#v}.patch"
+          done
+          gh release create "v$v" "$apk" $patches --title "Myour AI $v" --notes "Build $n" --target "$GITHUB_SHA"
           echo "::notice title=Release::v$v, APK $(stat -c %s "$apk") bytes"
