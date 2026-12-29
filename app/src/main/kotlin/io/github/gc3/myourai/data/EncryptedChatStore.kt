@@ -5,7 +5,7 @@ import androidx.room3.Room
 import io.github.gc3.myourai.security.SealedFile
 import java.io.File
 import java.security.SecureRandom
-import net.zetetic.database.sqlcipher.SQLCipherDriver
+import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
 
 private const val NAME = "chat.db"
 
