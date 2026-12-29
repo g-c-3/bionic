@@ -1,5 +1,6 @@
 package io.github.gc3.myourai.security
 
+import io.github.gc3.myourai.agent.Formality
 import io.github.gc3.myourai.agent.cleanName
 import io.github.gc3.myourai.providers.ApiKey
 import io.github.gc3.myourai.providers.KeyRing
@@ -7,7 +8,7 @@ import io.github.gc3.myourai.providers.KeySlot
 import io.github.gc3.myourai.providers.jsonString
 import io.github.gc3.myourai.providers.parseJson
 
-/** Everything saved so far: keys, their secrets, consent, the two names and how to say the first. Not a data class, so it never prints a secret. */
+/** Everything saved so far: keys, their secrets, consent, the names and how to speak. Not a data class, so it never prints a secret. */
 class KeyBook(
     val ring: KeyRing = KeyRing(),
     private val secrets: Map<String, String> = emptyMap(),
@@ -17,6 +18,7 @@ class KeyBook(
     val userName: String = "",
     /** How the assistant's name is said, when the spelling misleads the voice. */
     val pronunciation: String = "",
+    val formality: Formality = Formality.BALANCED,
 ) {
     fun secret(id: String): String = secrets.getValue(id)
 
@@ -30,6 +32,8 @@ class KeyBook(
     fun withNames(assistant: String, user: String, say: String = "") =
         copy(assistantName = cleanName(assistant), userName = cleanName(user), pronunciation = cleanName(say))
 
+    fun withFormality(formality: Formality) = copy(formality = formality)
+
     private fun copy(
         ring: KeyRing = this.ring,
         secrets: Map<String, String> = this.secrets,
@@ -37,7 +41,8 @@ class KeyBook(
         assistantName: String = this.assistantName,
         userName: String = this.userName,
         pronunciation: String = this.pronunciation,
-    ) = KeyBook(ring, secrets, consented, assistantName, userName, pronunciation)
+        formality: Formality = this.formality,
+    ) = KeyBook(ring, secrets, consented, assistantName, userName, pronunciation, formality)
 
     fun encode(): String {
         val highest = ring.highest.entries.joinToString(",") { "${jsonString(it.key)}:${it.value}" }
@@ -46,7 +51,7 @@ class KeyBook(
                 """"number":${key.number},"secret":${jsonString(secret(key.id))}}"""
         }
         val agreed = consented.joinToString(",") { jsonString(it) }
-        val names = """"assistant":${jsonString(assistantName)},"user":${jsonString(userName)},"say":${jsonString(pronunciation)}"""
+        val names = """"assistant":${jsonString(assistantName)},"user":${jsonString(userName)},"say":${jsonString(pronunciation)},"formality":${jsonString(formality.name)}"""
         return """{$names,"consented":[$agreed],"highest":{$highest},"keys":[$keys]}"""
     }
 
@@ -74,6 +79,7 @@ class KeyBook(
                 root["assistant"] as? String ?: "",
                 root["user"] as? String ?: "",
                 root["say"] as? String ?: "",
+                Formality.entries.firstOrNull { it.name == root["formality"] } ?: Formality.BALANCED,
             )
         }
     }

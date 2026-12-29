@@ -1,5 +1,6 @@
 package io.github.gc3.myourai.security
 
+import io.github.gc3.myourai.agent.Formality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -33,6 +34,13 @@ class KeyBookTest {
     fun pronunciationIsKeptThroughKeyChanges() {
         val book = KeyBook().withNames("Gokul", "", " Go-cool ").add("a", "groq", "x").consent("groq")
         assertEquals("Go-cool", KeyBook.decode(book.encode()).pronunciation)
+    }
+
+    @Test
+    fun formalityIsKeptAndOlderRecordsAreBalanced() {
+        val book = KeyBook().withFormality(Formality.FORMAL).withNames("Nova", "Sam")
+        assertEquals(Formality.FORMAL, KeyBook.decode(book.encode()).formality)
+        assertEquals(Formality.BALANCED, KeyBook.decode("""{"consented":[],"highest":{},"keys":[]}""").formality)
     }
 
     @Test

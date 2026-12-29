@@ -90,7 +90,7 @@ object ChatSession {
         typed = ""
         busy = true
         lines.add(Line(question, Role.USER))
-        val request = conversation.request(personaPrompt(book.assistantName, book.userName), question)
+        val request = conversation.request(personaPrompt(book.assistantName, book.userName, book.formality), question)
         val main = context.mainExecutor
         val turn = takeTurn(
             ring,
