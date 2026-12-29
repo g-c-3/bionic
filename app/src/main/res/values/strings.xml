@@ -35,7 +35,7 @@
     <string name="chat_using">Using %1$s.</string>
     <string name="chat_no_key">No %1$s key can be used just now. Wait a little, or check your keys in Settings.</string>
     <string name="chat_add_key">Open Settings and add a key to start.</string>
-    <string name="chat_empty">Say hello. Chats are not saved yet: closing the app clears them.</string>
+    <string name="chat_empty">Say hello. Your chat is saved on this phone, encrypted.</string>
     <string name="chat_consent">Your messages in this chat, any names you set and your key will be sent to %1$s (%2$s). Its terms apply.</string>
     <string name="chat_agree">Agree and send</string>
     <string name="consent_groq_data">Groq says it does not keep them by default, but may log them for up to 30 days to fix problems or stop abuse.</string>
