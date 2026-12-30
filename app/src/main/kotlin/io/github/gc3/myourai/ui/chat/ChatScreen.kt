@@ -268,9 +268,12 @@ private fun Bubble(line: Line) {
     }
 }
 
-private fun styled(line: Line): AnnotatedString {
-    if (line.role != Role.ASSISTANT) return AnnotatedString(line.text)
-    val reply = marked(line.text)
+private fun styled(line: Line): AnnotatedString =
+    if (line.role != Role.ASSISTANT) AnnotatedString(line.text) else formatted(line.text)
+
+/** Model-written text with its bold drawn instead of shown as marks. */
+internal fun formatted(source: String): AnnotatedString {
+    val reply = marked(source)
     return buildAnnotatedString {
         append(reply.text)
         for (range in reply.bold) addStyle(SpanStyle(fontWeight = FontWeight.Bold), range.first, range.last + 1)

@@ -116,7 +116,7 @@ fun ChatSettings() {
         AlertDialog(
             onDismissRequest = { reading = false },
             title = { Text(stringResource(R.string.summary_title)) },
-            text = { Text(summary.text, Modifier.verticalScroll(rememberScrollState())) },
+            text = { Text(formatted(summary.text), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { reading = false }) { Text(stringResource(R.string.close)) } },
         )
     }
