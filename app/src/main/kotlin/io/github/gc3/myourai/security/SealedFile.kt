@@ -16,7 +16,7 @@ private const val MODE = "AES/GCM/NoPadding"
 private const val IV_BYTES = 12
 
 /** One AES-GCM file under a key that stays in Android Keystore (decision 28). */
-class SealedFile(path: File, private val alias: String) {
+class SealedFile(private val path: File, private val alias: String) {
     private val file = AtomicFile(path)
 
     /** Null when nothing was saved. Throws when what was saved cannot be read. */
@@ -29,6 +29,11 @@ class SealedFile(path: File, private val alias: String) {
         val cipher = Cipher.getInstance(MODE)
         cipher.init(Cipher.DECRYPT_MODE, checkNotNull(savedKey()), GCMParameterSpec(128, bytes, 0, IV_BYTES))
         return cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
+    }
+
+    fun delete() {
+        file.delete()
+        check(!path.exists()) { "file not deleted" }
     }
 
     /** All or nothing. */

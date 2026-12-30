@@ -2,7 +2,7 @@ package io.github.gc3.myourai.ui.chat
 
 import android.content.Context
 
-/** Chat choices: a count, a switch and a company name, never any message. */
+/** Chat choices: a count, two switches and a company name, never any message. */
 class ScreenPrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("screen", Context.MODE_PRIVATE)
 
@@ -15,6 +15,11 @@ class ScreenPrefs(context: Context) {
     var company: String
         get() = prefs.getString("company", AUTO) ?: AUTO
         set(value) = prefs.edit().putString("company", value).apply()
+
+    /** Off until the user turns it on: it makes requests of its own. */
+    var summarise: Boolean
+        get() = prefs.getBoolean("summarise", false)
+        set(value) = prefs.edit().putBoolean("summarise", value).apply()
 
     var clearOnClose: Boolean
         get() = prefs.getBoolean("clearOnClose", false)

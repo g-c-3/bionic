@@ -66,6 +66,10 @@
     <string name="memory_failed">That could not be saved on the phone.</string>
     <string name="memory_unreadable">The memory could not be opened. It has been left as it is.</string>
     <string name="memory_delete_title">Forget this?</string>
+    <string name="summarise">Summarise long chats</string>
+    <string name="summarise_note">Now and then the app asks the AI company that just answered to sum up older messages. This is an extra request on your key. The summary is kept encrypted on this phone and sent with later messages. Deleting the saved chat deletes it.</string>
+    <string name="summary_show">Show summary</string>
+    <string name="summary_title">Summary of earlier chat</string>
     <string name="about_start">Tell me about yourself</string>
     <string name="about_title">About you</string>
     <string name="about_note">Answer any of these, or none.</string>

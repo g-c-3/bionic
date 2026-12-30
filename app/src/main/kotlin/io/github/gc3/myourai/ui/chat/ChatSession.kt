@@ -8,11 +8,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.Conversation
+import io.github.gc3.myourai.agent.SUMMARY_GAP
+import io.github.gc3.myourai.agent.Summary
+import io.github.gc3.myourai.agent.replies
+import io.github.gc3.myourai.agent.summaryDue
+import io.github.gc3.myourai.agent.summaryRequest
+import io.github.gc3.myourai.agent.summaryText
 import io.github.gc3.myourai.data.ChatStore
 import io.github.gc3.myourai.data.EncryptedChatStore
 import io.github.gc3.myourai.data.Exchange
 import io.github.gc3.myourai.data.MemoryStore
 import io.github.gc3.myourai.data.PastRequest
+import io.github.gc3.myourai.data.SummaryStore
 import io.github.gc3.myourai.data.find
 import io.github.gc3.myourai.agent.TurnEvent
 import io.github.gc3.myourai.agent.takeAutoTurn
@@ -66,6 +73,15 @@ object ChatSession {
     private var clearOnLoad = false
     val hasSaved: Boolean get() = saved.isNotEmpty()
 
+    /** The summary of older chat, if one was made. */
+    var summary by mutableStateOf<Summary?>(null)
+        private set
+    private var summarising = false
+    /** How many exchanges there were when a summary last failed, to wait before trying again. */
+    private var summaryFailedAt: Int? = null
+    /** Changes when the saved chat is deleted, so that a late summary of it is dropped. */
+    private var chatNumber = 0
+
     /** The app was opened anew, not brought back to the front or turned. */
     fun startedAnew(context: Context) {
         if (!ScreenPrefs(context).clearOnClose) return
@@ -82,6 +98,12 @@ object ChatSession {
             hidden = if (clearOnLoad) saved.size else prefs.hidden.coerceIn(0, saved.size)
             prefs.hidden = hidden
             showSaved()
+        }
+        val summaries = SummaryStore(context.applicationContext)
+        disk.execute {
+            val found = runCatching { summaries.load() }
+            found.exceptionOrNull()?.let { Log.e("MyourStore", it.javaClass.name) }
+            context.mainExecutor.execute { summary = found.getOrNull() }
         }
     }
 
@@ -154,7 +176,15 @@ object ChatSession {
     fun clear(context: Context) {
         val current = store ?: return
         ready = false
-        onDisk(context, R.string.chat_delete_failed, { current.clear() }) {
+        chatNumber++
+        val summaries = SummaryStore(context.applicationContext)
+        // The summary goes first: it must never outlive the chat it was made from.
+        onDisk(context, R.string.chat_delete_failed, {
+            summaries.delete()
+            current.clear()
+        }) {
+            summary = null
+            summaryFailedAt = null
             saved.clear()
             hidden = 0
             ScreenPrefs(context).hidden = 0
@@ -185,7 +215,8 @@ object ChatSession {
         busy = true
         lines.add(Line(question, Role.USER))
         val facts = runCatching { MemoryStore(context).load().facts }.getOrDefault(emptyList())
-        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts)
+        val earlier = summary?.takeIf { ScreenPrefs(context).summarise && it.upTo <= saved.size }?.text
+        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts, earlier)
         val request = conversation.request(persona, question)
         val main = context.mainExecutor
         // Read by the next company on the same thread that changed it.
@@ -204,11 +235,11 @@ object ChatSession {
             )
         }
         thread {
-            for ((id, event) in turn) main.execute { apply(context, endpoints, id, question, event) }
+            for ((id, event) in turn) main.execute { apply(context, endpoints, book, id, question, event) }
         }
     }
 
-    private fun apply(context: Context, endpoints: List<Endpoint>, id: String, question: String, event: TurnEvent) {
+    private fun apply(context: Context, endpoints: List<Endpoint>, book: KeyBook, id: String, question: String, event: TurnEvent) {
         val endpoint = endpoints.first { it.id == id }
         when (event) {
             is TurnEvent.Writing -> draft = event.text
@@ -221,6 +252,7 @@ object ChatSession {
                     onDisk(context, R.string.chat_save_failed, { current.add(exchange) }) {}
                 }
                 end()
+                summariseIfDue(context.applicationContext, endpoint, book)
             }
             is TurnEvent.Switched -> {
                 draft = ""
@@ -241,6 +273,44 @@ object ChatSession {
                 val name = if (endpoints.size > 1) context.getString(R.string.chat_auto) else endpoint.name
                 lines.add(Line(context.getString(R.string.chat_no_key, name), null))
                 giveBack(question)
+            }
+        }
+    }
+
+    /**
+     * Sums up older messages with the company that just answered, when the user has turned this on.
+     * It stays silent when it fails, and marks no key, so it never gets in the way of the chat.
+     */
+    private fun summariseIfDue(context: Context, endpoint: Endpoint, book: KeyBook) {
+        if (summarising || !ScreenPrefs(context).summarise) return
+        if (summaryFailedAt?.let { saved.size < it + SUMMARY_GAP } == true) return
+        val before = summary?.takeIf { it.upTo <= saved.size }
+        val due = summaryDue(saved.size, before?.upTo ?: 0) ?: return
+        val key = ring.next(endpoint.id, System.currentTimeMillis()) ?: return
+        val request = summaryRequest(before?.text, saved.slice(due))
+        val secret = book.secret(key.id)
+        val asked = chatNumber
+        val main = context.mainExecutor
+        summarising = true
+        thread {
+            val reply = runCatching {
+                replies(OpenAiCompatibleProvider(UrlTransport(), endpoint) { secret }.stream(request)).last()
+            }.getOrNull()
+            val text = reply?.takeIf { it.finished }?.let { summaryText(it.text) }
+            main.execute {
+                summarising = false
+                if (asked != chatNumber) return@execute
+                if (text == null) {
+                    summaryFailedAt = saved.size
+                } else {
+                    summaryFailedAt = null
+                    val made = Summary(text, due.last + 1)
+                    summary = made
+                    val summaries = SummaryStore(context)
+                    disk.execute {
+                        runCatching { summaries.save(made) }.onFailure { Log.e("MyourStore", it.javaClass.name) }
+                    }
+                }
             }
         }
     }

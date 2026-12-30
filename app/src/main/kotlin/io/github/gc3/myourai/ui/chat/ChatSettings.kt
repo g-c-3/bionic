@@ -34,9 +34,31 @@ fun ChatSettings() {
     var licences by remember { mutableStateOf(false) }
     val prefs = remember { ScreenPrefs(context) }
     var clearOnClose by remember { mutableStateOf(prefs.clearOnClose) }
+    var summarise by remember { mutableStateOf(prefs.summarise) }
+    var reading by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
     Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = summarise, role = Role.Switch) {
+                    summarise = it
+                    prefs.summarise = it
+                }
+                .padding(vertical = Spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.summarise))
+                Text(stringResource(R.string.summarise_note))
+            }
+            Switch(checked = summarise, onCheckedChange = null)
+        }
+        if (ChatSession.summary != null) {
+            TextButton(onClick = { reading = true }) { Text(stringResource(R.string.summary_show)) }
+        }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -73,6 +95,16 @@ fun ChatSettings() {
                 }) { Text(stringResource(R.string.keys_delete)) }
             },
             dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    val summary = ChatSession.summary
+    if (reading && summary != null) {
+        AlertDialog(
+            onDismissRequest = { reading = false },
+            title = { Text(stringResource(R.string.summary_title)) },
+            text = { Text(summary.text, Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { reading = false }) { Text(stringResource(R.string.close)) } },
         )
     }
 
