@@ -68,6 +68,12 @@
     <string name="memory_delete_title">Forget this?</string>
     <string name="summarise">Summarise long chats</string>
     <string name="summarise_note">Now and then the app asks the AI company that just answered to sum up older messages. This is an extra request on your key. The summary is kept encrypted on this phone and sent with later messages. Deleting the saved chat deletes it.</string>
+    <string name="summary_working">Summarising earlier messages…</string>
+    <string name="summary_failed">The last summary didn’t work. It will try again after a few more answers.</string>
+    <plurals name="summary_waiting">
+        <item quantity="one">The first summary comes after %d more answered message.</item>
+        <item quantity="other">The first summary comes after %d more answered messages.</item>
+    </plurals>
     <string name="summary_show">Show summary</string>
     <string name="summary_title">Summary of earlier chat</string>
     <string name="about_start">Tell me about yourself</string>

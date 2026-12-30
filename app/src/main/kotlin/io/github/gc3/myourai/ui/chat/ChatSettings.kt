@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.gc3.myourai.R
+import io.github.gc3.myourai.agent.answersUntilSummary
 import io.github.gc3.myourai.ui.design.Spacing
 
 @Composable
@@ -56,6 +59,16 @@ fun ChatSettings() {
             }
             Switch(checked = summarise, onCheckedChange = null)
         }
+        val status = when {
+            !summarise || !ChatSession.ready -> null
+            ChatSession.summarising -> stringResource(R.string.summary_working)
+            ChatSession.summaryFailed -> stringResource(R.string.summary_failed)
+            ChatSession.summary == null -> answersUntilSummary(ChatSession.savedCount).let {
+                pluralStringResource(R.plurals.summary_waiting, it, it)
+            }
+            else -> null
+        }
+        if (status != null) Text(status, style = MaterialTheme.typography.bodySmall)
         if (ChatSession.summary != null) {
             TextButton(onClick = { reading = true }) { Text(stringResource(R.string.summary_show)) }
         }

@@ -40,6 +40,9 @@ fun summaryDue(count: Int, upTo: Int): IntRange? {
     return maxOf(upTo, end - MOST_AT_ONCE) until end
 }
 
+/** How many more answered messages until the first summary. */
+fun answersUntilSummary(count: Int): Int = (SENT - count).coerceAtLeast(1)
+
 fun summaryRequest(earlier: String?, exchanges: List<Exchange>): ChatRequest {
     val chat = exchanges.joinToString("\n") {
         "User: ${it.question.take(MAX_MESSAGE)}\nAssistant: ${it.answer.take(MAX_MESSAGE)}"

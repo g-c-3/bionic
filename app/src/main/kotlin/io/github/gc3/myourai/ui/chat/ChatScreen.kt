@@ -133,6 +133,9 @@ fun ChatScreen(onSettings: () -> Unit) {
                 }
             }
         }
+        if (ChatSession.summarising) {
+            Text(stringResource(R.string.summary_working), style = MaterialTheme.typography.bodySmall)
+        }
         Row(
             Modifier.padding(vertical = Spacing.medium),
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),

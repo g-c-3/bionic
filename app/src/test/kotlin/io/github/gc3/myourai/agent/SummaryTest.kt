@@ -15,6 +15,13 @@ class SummaryTest {
     }
 
     @Test
+    fun countsDownToTheFirstOne() {
+        assertEquals(10, answersUntilSummary(0))
+        assertEquals(1, answersUntilSummary(9))
+        assertEquals(1, answersUntilSummary(40))
+    }
+
+    @Test
     fun readsALimitedNumberAtOnce() {
         assertEquals(75 until 95, summaryDue(100, 0))
     }

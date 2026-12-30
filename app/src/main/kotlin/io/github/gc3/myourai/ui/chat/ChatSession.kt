@@ -76,9 +76,13 @@ object ChatSession {
     /** The summary of older chat, if one was made. */
     var summary by mutableStateOf<Summary?>(null)
         private set
-    private var summarising = false
+    /** A summary is being asked for now. */
+    var summarising by mutableStateOf(false)
+        private set
     /** How many exchanges there were when a summary last failed, to wait before trying again. */
-    private var summaryFailedAt: Int? = null
+    private var summaryFailedAt by mutableStateOf<Int?>(null)
+    val summaryFailed: Boolean get() = summaryFailedAt != null
+    val savedCount: Int get() = saved.size
     /** Changes when the saved chat is deleted, so that a late summary of it is dropped. */
     private var chatNumber = 0
 
