@@ -2,6 +2,7 @@ package io.github.gc3.myourai.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -95,20 +96,25 @@ fun ChatScreen(onSettings: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.medium)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 assistantName(book?.assistantName.orEmpty()),
-                Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            if (ChatSession.lines.isNotEmpty()) {
-                TextButton(
-                    onClick = { ChatSession.clearScreen(context) },
-                    enabled = ChatSession.ready && !ChatSession.busy,
-                ) { Text(stringResource(R.string.chat_clear)) }
+            Row {
+                if (ChatSession.lines.isNotEmpty()) {
+                    TextButton(
+                        onClick = { ChatSession.clearScreen(context) },
+                        enabled = ChatSession.ready && !ChatSession.busy,
+                    ) { Text(stringResource(R.string.chat_clear)) }
+                }
+                TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
             }
-            TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
         }
         if (count == 0) {
             Welcome(book?.userName.orEmpty(), usable.isEmpty(), onSettings, Modifier.weight(1f).fillMaxWidth()) {

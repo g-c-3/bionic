@@ -2,7 +2,7 @@ package io.github.gc3.myourai.ui.keys
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -88,8 +88,13 @@ fun KeysSection() {
         FormalityPicker(current.formality) { keep(current.withFormality(it)) }
         CompanyPicker(ENDPOINTS.filter { e -> current.ring.slots.any { it.key.providerId == e.id } })
         for (endpoint in ENDPOINTS) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(endpoint.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            // Wraps whole items to the next line when large text leaves no room.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(endpoint.name, style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = { adding = endpoint }) { Text(stringResource(R.string.keys_add)) }
             }
             for ((key) in current.ring.slots.filter { it.key.providerId == endpoint.id }) {
@@ -100,7 +105,7 @@ fun KeysSection() {
                 result?.detail?.let {
                     Text(stringResource(R.string.test_reply, endpoint.company, it), style = MaterialTheme.typography.bodySmall)
                 }
-                Row {
+                FlowRow {
                     TextButton(
                         enabled = result?.testing != true,
                         onClick = { if (endpoint.id in current.consented) test(key, current.secret(key.id)) else asking = key },
