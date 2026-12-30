@@ -42,6 +42,7 @@ import io.github.gc3.myourai.ui.design.ThemeChoice
 import io.github.gc3.myourai.ui.design.ThemePicker
 import io.github.gc3.myourai.ui.design.ThemeStore
 import io.github.gc3.myourai.ui.keys.KeysSection
+import io.github.gc3.myourai.ui.memory.MemorySection
 import io.github.gc3.myourai.update.UpdateSection
 
 class MainActivity : ComponentActivity() {
@@ -116,6 +117,7 @@ private fun SettingsScreen(
             Text(stringResource(R.string.setup_note), textAlign = TextAlign.Center)
             ThemePicker(theme, chooseTheme)
             KeysSection()
+            MemorySection()
             ChatSettings()
             UpdateSection()
             Text(

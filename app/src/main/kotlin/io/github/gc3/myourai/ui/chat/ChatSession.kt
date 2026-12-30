@@ -11,6 +11,7 @@ import io.github.gc3.myourai.agent.Conversation
 import io.github.gc3.myourai.data.ChatStore
 import io.github.gc3.myourai.data.EncryptedChatStore
 import io.github.gc3.myourai.data.Exchange
+import io.github.gc3.myourai.data.MemoryStore
 import io.github.gc3.myourai.data.PastRequest
 import io.github.gc3.myourai.data.find
 import io.github.gc3.myourai.agent.TurnEvent
@@ -47,6 +48,9 @@ object ChatSession {
     var busy by mutableStateOf(false)
         private set
     var typed by mutableStateOf("")
+    /** A fact waiting for the user's yes. */
+    var proposed by mutableStateOf<String?>(null)
+        private set
     private val conversation = Conversation()
     private var ring = KeyRing()
 
@@ -98,6 +102,34 @@ object ChatSession {
                 lines.add(Line(exchange.answer, Role.ASSISTANT))
             }
         }
+    }
+
+    fun propose(fact: String) {
+        if (busy || !ready) return
+        lines.add(Line(typed.trim(), Role.USER))
+        typed = ""
+        proposed = fact
+    }
+
+    /** Saves the proposed fact when [save] is true. Nothing is saved without it. */
+    fun answerProposal(context: Context, save: Boolean) {
+        val fact = proposed ?: return
+        proposed = null
+        val note = if (!save) {
+            R.string.memory_not_saved
+        } else {
+            runCatching {
+                val store = MemoryStore(context)
+                val memory = store.load()
+                if (memory.isFull) {
+                    R.string.memory_full
+                } else {
+                    store.save(memory.add(fact))
+                    R.string.memory_saved
+                }
+            }.getOrDefault(R.string.memory_failed)
+        }
+        lines.add(Line(context.getString(note), null, note = note != R.string.memory_failed))
     }
 
     /** Puts matching saved chats on screen. Nothing is sent or saved. */
@@ -152,7 +184,9 @@ object ChatSession {
         typed = ""
         busy = true
         lines.add(Line(question, Role.USER))
-        val request = conversation.request(personaPrompt(book.assistantName, book.userName, book.formality), question)
+        val facts = runCatching { MemoryStore(context).load().facts }.getOrDefault(emptyList())
+        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts)
+        val request = conversation.request(persona, question)
         val main = context.mainExecutor
         // Read by the next company on the same thread that changed it.
         var latest = ring

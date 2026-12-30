@@ -15,13 +15,23 @@ enum class Formality(val instruction: String) {
     FORMAL("Speak politely and formally."),
 }
 
-fun personaPrompt(assistant: String, user: String = "", formality: Formality = Formality.BALANCED): String =
+fun personaPrompt(
+    assistant: String,
+    user: String = "",
+    formality: Formality = Formality.BALANCED,
+    facts: List<String> = emptyList(),
+): String =
     buildList {
         add("You are ${assistantName(assistant)}, a personal assistant on the user's Android phone.")
         cleanName(user).takeIf { it.isNotEmpty() }?.let { add("Call the user $it.") }
         add(formality.instruction)
         add("Keep answers short unless asked for detail. Say so when you are not sure.")
         add("You can only chat. Never say you saved, set, sent or opened anything.")
-        add("You see only the recent messages of this chat. Never promise to remember something for later.")
+        add("You see only the recent messages of this chat and the notes listed here, if any.")
+        add("Never promise to remember. To save something, the user writes: remember that, then the thing.")
         add("Do not work out sums or dates yourself. Say the app cannot calculate them yet.")
+        if (facts.isNotEmpty()) {
+            add("Notes the user asked you to remember, in their own words:")
+            facts.forEach { add("- $it") }
+        }
     }.joinToString("\n")

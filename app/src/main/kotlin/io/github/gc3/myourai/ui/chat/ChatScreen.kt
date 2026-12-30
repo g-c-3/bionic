@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.assistantName
+import io.github.gc3.myourai.data.factToRemember
 import io.github.gc3.myourai.data.pastRequest
 import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.Endpoint
@@ -76,7 +77,12 @@ fun ChatScreen(onSettings: () -> Unit) {
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
     val past = pastRequest(ChatSession.typed)
+    val fact = factToRemember(ChatSession.typed)
     fun send() {
+        if (fact != null) {
+            ChatSession.propose(fact)
+            return
+        }
         if (past != null) {
             ChatSession.showPast(context, past)
             return
@@ -128,10 +134,33 @@ fun ChatScreen(onSettings: () -> Unit) {
             )
             Button(
                 onClick = { send() },
-                enabled = (targets.isNotEmpty() || past != null) && ChatSession.ready && !ChatSession.busy &&
+                enabled = (targets.isNotEmpty() || past != null || fact != null) && ChatSession.ready && !ChatSession.busy &&
                     ChatSession.typed.isNotBlank(),
             ) { Text(stringResource(R.string.chat_send)) }
         }
+    }
+
+    ChatSession.proposed?.let { proposal ->
+        AlertDialog(
+            onDismissRequest = { ChatSession.answerProposal(context, false) },
+            title = { Text(stringResource(R.string.memory_ask)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(proposal, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.memory_sent))
+                }
+            },
+            confirmButton = {
+                Button(onClick = { ChatSession.answerProposal(context, true) }) {
+                    Text(stringResource(R.string.memory_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { ChatSession.answerProposal(context, false) }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     if (asking && missing.isNotEmpty()) {
