@@ -35,7 +35,8 @@ val OPENROUTER = Endpoint(
     "openrouter/free",
     ""","provider":{"data_collection":"deny"}""",
 )
-val ENDPOINTS = listOf(GEMINI, GROQ, GROK, META, OPENROUTER)
+/** The order Auto tries them in (decision 44). */
+val ENDPOINTS = listOf(GROQ, GEMINI, OPENROUTER, GROK, META)
 
 /** The Chat Completions format, streamed. [key] is read for each call and never kept. */
 class OpenAiCompatibleProvider(

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,8 +38,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.assistantName
+import io.github.gc3.myourai.data.pastRequest
 import io.github.gc3.myourai.providers.ENDPOINTS
 import io.github.gc3.myourai.providers.Endpoint
 import io.github.gc3.myourai.providers.GEMINI
@@ -59,9 +59,10 @@ fun ChatScreen(onSettings: () -> Unit) {
     var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
     var asking by remember { mutableStateOf(false) }
     val usable = ENDPOINTS.filter { e -> book?.ring?.slots?.any { it.key.providerId == e.id } == true }
-    val auto = ChatSession.chosen == AUTO && usable.size > 1
-    val endpoint = usable.firstOrNull { it.id == ChatSession.chosen } ?: usable.firstOrNull()
-    val targets = if (auto) usable else listOfNotNull(endpoint)
+    val company = remember { ScreenPrefs(context).company }
+    val only = usable.firstOrNull { it.id == company }
+    val targets = if (only != null) listOf(only) else usable
+    val auto = targets.size > 1
     // A separate yes from the one for testing: this sends what the user writes.
     fun consent(target: Endpoint) = "chat:${target.id}"
     val missing = targets.filter { consent(it) !in book?.consented.orEmpty() }
@@ -70,16 +71,22 @@ fun ChatScreen(onSettings: () -> Unit) {
     val count = ChatSession.lines.size + if (ChatSession.busy) 1 else 0
     // The keyboard shrinks the list, so go to the end again when it opens.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1 + if (ChatSession.hidden > 0) 1 else 0, Int.MAX_VALUE) }
+    LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE) }
 
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
+    val past = pastRequest(ChatSession.typed)
     fun send() {
+        if (past != null) {
+            ChatSession.showPast(context, past)
+            return
+        }
         val current = book ?: return
+        if (targets.isEmpty()) return
         if (missing.isEmpty()) ChatSession.send(context, targets, current) else asking = true
     }
 
-    Column(Modifier.fillMaxSize().padding(Spacing.medium)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.medium)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 assistantName(book?.assistantName.orEmpty()),
@@ -87,51 +94,42 @@ fun ChatScreen(onSettings: () -> Unit) {
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            TextButton(
-                onClick = { ChatSession.clearScreen(context) },
-                enabled = ChatSession.ready && !ChatSession.busy && ChatSession.lines.isNotEmpty(),
-            ) { Text(stringResource(R.string.chat_clear)) }
+            if (ChatSession.lines.isNotEmpty()) {
+                TextButton(
+                    onClick = { ChatSession.clearScreen(context) },
+                    enabled = ChatSession.ready && !ChatSession.busy,
+                ) { Text(stringResource(R.string.chat_clear)) }
+            }
             TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
         }
+        if (count == 0) {
+            Welcome(book?.userName.orEmpty(), usable.isEmpty(), onSettings, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+                items(ChatSession.lines) { Bubble(it) }
+                if (ChatSession.busy) {
+                    item { Bubble(Line(draft.ifEmpty { stringResource(R.string.chat_thinking) }, Role.ASSISTANT)) }
+                }
+            }
+        }
         Row(
-            Modifier.horizontalScroll(rememberScrollState()),
+            Modifier.padding(vertical = Spacing.medium),
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (usable.size > 1) Choice(stringResource(R.string.chat_auto), auto) { ChatSession.chosen = AUTO }
-            for (option in usable) {
-                Choice(option.name, !auto && option == endpoint) { ChatSession.chosen = option.id }
-            }
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
-            if (ChatSession.hidden > 0) {
-                item {
-                    TextButton(onClick = { ChatSession.showEarlier(context) }, enabled = !ChatSession.busy) {
-                        Text(stringResource(R.string.chat_show_earlier))
-                    }
-                }
-            }
-            if (count == 0) {
-                item {
-                    Text(stringResource(if (endpoint == null) R.string.chat_add_key else R.string.chat_empty))
-                }
-            }
-            items(ChatSession.lines) { Bubble(it) }
-            if (ChatSession.busy) {
-                item { Bubble(Line(draft.ifEmpty { stringResource(R.string.chat_thinking) }, Role.ASSISTANT)) }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = ChatSession.typed,
                 onValueChange = { ChatSession.typed = it },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.chat_hint)) },
                 maxLines = 4,
+                shape = MaterialTheme.shapes.extraLarge,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            TextButton(
+            Button(
                 onClick = { send() },
-                enabled = endpoint != null && ChatSession.ready && !ChatSession.busy && ChatSession.typed.isNotBlank(),
+                enabled = (targets.isNotEmpty() || past != null) && ChatSession.ready && !ChatSession.busy &&
+                    ChatSession.typed.isNotBlank(),
             ) { Text(stringResource(R.string.chat_send)) }
         }
     }
@@ -175,11 +173,24 @@ private fun consentNote(endpoint: Endpoint): Int = when (endpoint) {
 }
 
 @Composable
-private fun Choice(name: String, chosen: Boolean, pick: () -> Unit) {
-    if (chosen) {
-        Button(onClick = pick) { Text(name) }
-    } else {
-        OutlinedButton(onClick = pick, enabled = !ChatSession.busy) { Text(name) }
+private fun Welcome(userName: String, needsKey: Boolean, onSettings: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(Spacing.large),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            if (userName.isEmpty()) stringResource(R.string.home_hello) else stringResource(R.string.home_hello_name, userName),
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(if (needsKey) R.string.chat_add_key else R.string.home_ask),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (needsKey) Button(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
     }
 }
 
@@ -194,7 +205,7 @@ private fun Bubble(line: Line) {
             color = when (line.role) {
                 Role.USER -> colors.primaryContainer
                 Role.ASSISTANT -> colors.surfaceVariant
-                null -> colors.errorContainer
+                null -> if (line.note) colors.secondaryContainer else colors.errorContainer
             },
             shape = MaterialTheme.shapes.large,
         ) {

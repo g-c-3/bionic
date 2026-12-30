@@ -13,7 +13,7 @@ private const val NAME = "chat.db"
 class EncryptedChatStore(private val context: Context, private val now: () -> Long) : ChatStore {
     private val dao by lazy { open().exchanges() }
 
-    override suspend fun load(): List<Exchange> = dao.all().map { Exchange(it.question, it.answer) }
+    override suspend fun load(): List<Exchange> = dao.all().map { Exchange(it.question, it.answer, it.savedAt) }
 
     override suspend fun add(exchange: Exchange) =
         dao.add(ExchangeRow(question = exchange.question, answer = exchange.answer, savedAt = now()))

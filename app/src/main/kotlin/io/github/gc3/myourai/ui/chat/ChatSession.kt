@@ -11,24 +11,30 @@ import io.github.gc3.myourai.agent.Conversation
 import io.github.gc3.myourai.data.ChatStore
 import io.github.gc3.myourai.data.EncryptedChatStore
 import io.github.gc3.myourai.data.Exchange
+import io.github.gc3.myourai.data.PastRequest
+import io.github.gc3.myourai.data.find
 import io.github.gc3.myourai.agent.TurnEvent
 import io.github.gc3.myourai.agent.takeAutoTurn
 import io.github.gc3.myourai.agent.personaPrompt
 import io.github.gc3.myourai.agent.takeTurn
 import io.github.gc3.myourai.providers.Endpoint
 import io.github.gc3.myourai.providers.KeyRing
+import io.github.gc3.myourai.providers.ProviderFailure
 import io.github.gc3.myourai.providers.OpenAiCompatibleProvider
 import io.github.gc3.myourai.providers.Role
 import io.github.gc3.myourai.providers.UrlTransport
 import io.github.gc3.myourai.providers.keyLabel
 import io.github.gc3.myourai.security.KeyBook
 import io.github.gc3.myourai.ui.keys.failureMessage
+import java.text.DateFormat
+import java.time.ZoneId
+import java.util.Date
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 
-/** [from] names the company that answered, when Auto chose it. */
-data class Line(val text: String, val role: Role?, val from: String? = null)
+/** [from] is the small print under a bubble. A [note] comes from the app and is not a problem. */
+data class Line(val text: String, val role: Role?, val from: String? = null, val note: Boolean = false)
 
 /** The choice that tries each company in turn. */
 const val AUTO = "auto"
@@ -41,7 +47,6 @@ object ChatSession {
     var busy by mutableStateOf(false)
         private set
     var typed by mutableStateOf("")
-    var chosen by mutableStateOf<String?>(null)
     private val conversation = Conversation()
     private var ring = KeyRing()
 
@@ -53,8 +58,7 @@ object ChatSession {
 
     /** Every saved exchange; the first [hidden] are cleared from the screen but kept. */
     private val saved = mutableStateListOf<Exchange>()
-    var hidden by mutableStateOf(0)
-        private set
+    private var hidden = 0
     private var clearOnLoad = false
     val hasSaved: Boolean get() = saved.isNotEmpty()
 
@@ -77,26 +81,40 @@ object ChatSession {
         }
     }
 
-    /** Clears what is on screen. Nothing saved is removed, and cleared messages are not sent again. */
+    /** Clears what is on screen. Everything stays saved, and the assistant still has it. */
     fun clearScreen(context: Context) {
         hidden = saved.size
         ScreenPrefs(context).hidden = hidden
-        showSaved()
-    }
-
-    fun showEarlier(context: Context) {
-        hidden = 0
-        ScreenPrefs(context).hidden = 0
-        showSaved()
+        lines.clear()
     }
 
     private fun showSaved() {
         lines.clear()
         conversation.clear()
-        for (exchange in saved.drop(hidden)) {
-            lines.add(Line(exchange.question, Role.USER))
-            lines.add(Line(exchange.answer, Role.ASSISTANT))
+        saved.forEachIndexed { index, exchange ->
             conversation.answered(exchange.question, exchange.answer)
+            if (index >= hidden) {
+                lines.add(Line(exchange.question, Role.USER))
+                lines.add(Line(exchange.answer, Role.ASSISTANT))
+            }
+        }
+    }
+
+    /** Puts matching saved chats on screen. Nothing is sent or saved. */
+    fun showPast(context: Context, request: PastRequest) {
+        if (busy || !ready) return
+        lines.add(Line(typed.trim(), Role.USER))
+        typed = ""
+        val found = find(saved, request, System.currentTimeMillis(), ZoneId.systemDefault())
+        if (found.isEmpty()) {
+            lines.add(Line(context.getString(R.string.past_none), null, note = true))
+            return
+        }
+        lines.add(Line(context.getString(R.string.past_found), null, note = true))
+        val dates = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+        for (exchange in found) {
+            lines.add(Line(exchange.question, Role.USER, dates.format(Date(exchange.savedAt))))
+            lines.add(Line(exchange.answer, Role.ASSISTANT))
         }
     }
 
@@ -163,7 +181,7 @@ object ChatSession {
             is TurnEvent.Finished -> {
                 lines.add(Line(event.text, Role.ASSISTANT, endpoint.name.takeIf { endpoints.size > 1 }))
                 conversation.answered(question, event.text)
-                val exchange = Exchange(question, event.text)
+                val exchange = Exchange(question, event.text, System.currentTimeMillis())
                 saved.add(exchange)
                 store?.let { current ->
                     onDisk(context, R.string.chat_save_failed, { current.add(exchange) }) {}
@@ -176,16 +194,12 @@ object ChatSession {
                 val next = context.getString(R.string.chat_using, keyLabel(endpoint.name, event.to))
                 lines.add(Line("$why $next", null))
             }
-            is TurnEvent.Moved -> {
-                draft = ""
-                val why = failureMessage(context, endpoint, keyLabel(endpoint.name, event.key), event.failure)
-                val name = endpoints.first { it.id == event.to }.name
-                lines.add(Line("$why ${context.getString(R.string.chat_using, name)}", null))
-            }
+            // Silent: the answer names the company that gave it.
+            is TurnEvent.Moved -> draft = ""
             is TurnEvent.Failed -> {
                 val label = keyLabel(endpoint.name, event.key)
                 val why = failureMessage(context, endpoint, label, event.failure)
-                val detail = event.detail?.let { "\n" + context.getString(R.string.test_reply, endpoint.company, it) }
+                val detail = event.detail?.takeIf { event.failure is ProviderFailure.Other }?.let { "\n" + context.getString(R.string.test_reply, endpoint.company, it) }
                 lines.add(Line(why + detail.orEmpty(), null))
                 giveBack(question)
             }
