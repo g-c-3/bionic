@@ -66,6 +66,12 @@
     <string name="memory_failed">That could not be saved on the phone.</string>
     <string name="memory_unreadable">The memory could not be opened. It has been left as it is.</string>
     <string name="memory_delete_title">Forget this?</string>
+    <string name="about_start">Tell me about yourself</string>
+    <string name="about_title">About you</string>
+    <string name="about_note">Answer any of these, or none.</string>
+    <string name="about_work">What do you do for work or study?</string>
+    <string name="about_day">What does a usual day look like?</string>
+    <string name="about_help">What would you like help with?</string>
     <string name="name_assistant">Assistant’s name</string>
     <string name="name_user">Your name (optional)</string>
     <string name="name_save">Save names</string>

@@ -20,6 +20,24 @@ class MemoryTest {
     }
 
     @Test
+    fun answersBecomeFacts() {
+        assertEquals(
+            listOf("My work or study: nurse", "I want help with: plans and lists"),
+            aboutFacts(" nurse ", "  ", "plans\nand lists"),
+        )
+        val long = "x".repeat(500)
+        assertEquals("My usual day: " + "x".repeat(MAX_ANSWER), aboutFacts("", long, "").single())
+    }
+
+    @Test
+    fun knowsWhenThereIsNoRoom() {
+        val nearly = Memory((1 until MAX_FACTS).map { "fact $it" })
+        assertEquals(true, nearly.hasRoomFor(1))
+        assertEquals(false, nearly.hasRoomFor(2))
+        assertEquals(MAX_FACTS, nearly.addAll(listOf("a")).facts.size)
+    }
+
+    @Test
     fun keepsChangesAndRemoves() {
         val memory = Memory().add("a  \"b\"\nc").add("a \"b\" c").add("d")
         assertEquals(listOf("a \"b\" c", "d"), Memory.decode(memory.encode()).facts)

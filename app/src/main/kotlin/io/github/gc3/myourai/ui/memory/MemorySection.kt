@@ -49,6 +49,7 @@ fun MemorySection() {
             return@Column
         }
         Text(stringResource(R.string.memory_sent))
+        AboutYou(current, ::keep)
         current.facts.forEach { fact ->
             Column(Modifier.fillMaxWidth()) {
                 Text(fact, style = MaterialTheme.typography.bodyLarge)

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.assistantName
+import io.github.gc3.myourai.data.MemoryStore
 import io.github.gc3.myourai.data.factToRemember
 import io.github.gc3.myourai.data.pastRequest
 import io.github.gc3.myourai.providers.ENDPOINTS
@@ -52,6 +53,7 @@ import io.github.gc3.myourai.providers.OPENROUTER
 import io.github.gc3.myourai.providers.Role
 import io.github.gc3.myourai.security.KeystoreVault
 import io.github.gc3.myourai.ui.design.Spacing
+import io.github.gc3.myourai.ui.memory.AboutYou
 
 @Composable
 fun ChatScreen(onSettings: () -> Unit) {
@@ -109,7 +111,14 @@ fun ChatScreen(onSettings: () -> Unit) {
             TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
         }
         if (count == 0) {
-            Welcome(book?.userName.orEmpty(), usable.isEmpty(), onSettings, Modifier.weight(1f).fillMaxWidth())
+            Welcome(book?.userName.orEmpty(), usable.isEmpty(), onSettings, Modifier.weight(1f).fillMaxWidth()) {
+                // Offered only while nothing is remembered.
+                val store = remember { MemoryStore(context) }
+                var memory by remember { mutableStateOf(runCatching { store.load() }.getOrNull()) }
+                memory?.takeIf { it.facts.isEmpty() }?.let { empty ->
+                    AboutYou(empty) { changed -> runCatching { store.save(changed) }.onSuccess { memory = changed }.isSuccess }
+                }
+            }
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
                 items(ChatSession.lines) { Bubble(it) }
@@ -202,7 +211,13 @@ private fun consentNote(endpoint: Endpoint): Int = when (endpoint) {
 }
 
 @Composable
-private fun Welcome(userName: String, needsKey: Boolean, onSettings: () -> Unit, modifier: Modifier) {
+private fun Welcome(
+    userName: String,
+    needsKey: Boolean,
+    onSettings: () -> Unit,
+    modifier: Modifier,
+    offer: @Composable () -> Unit,
+) {
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(Spacing.large),
         verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
@@ -219,7 +234,7 @@ private fun Welcome(userName: String, needsKey: Boolean, onSettings: () -> Unit,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (needsKey) Button(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
+        if (needsKey) Button(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) } else offer()
     }
 }
 
