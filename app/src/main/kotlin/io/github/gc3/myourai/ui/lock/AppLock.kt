@@ -1,12 +1,17 @@
 package io.github.gc3.myourai.ui.lock
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.gc3.myourai.security.AppPasscode
+import io.github.gc3.myourai.security.LockAfter
 import io.github.gc3.myourai.security.SealedFile
 import java.io.File
 import java.security.SecureRandom
@@ -21,6 +26,40 @@ object AppLock {
 
     /** On the monotonic clock: no try is checked before this. */
     var waitUntil = 0L
+
+    /** When the app was left, on the monotonic clock. */
+    private var leftAt: Long? = null
+
+    private var watching = false
+
+    fun left(after: LockAfter) {
+        resetting = false
+        leftAt = SystemClock.elapsedRealtime()
+        if (after == LockAfter.AT_ONCE) lock()
+    }
+
+    fun returned(after: LockAfter) {
+        leftAt?.let { if (after.locks(SystemClock.elapsedRealtime() - it)) lock() }
+        leftAt = null
+    }
+
+    /** The screen turning off locks, whether or not the app is in front, when that is the choice. */
+    fun watchScreen(context: Context) {
+        if (watching) return
+        watching = true
+        val app = context.applicationContext
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (LockPrefs(app).after == LockAfter.SCREEN_OFF) lock()
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            app.registerReceiver(receiver, filter)
+        }
+    }
 
     fun lock() {
         locked = true
@@ -37,6 +76,15 @@ object AppLock {
     }
 
     fun secondsLeft(): Int = ((waitUntil - SystemClock.elapsedRealtime() + 999) / 1000).coerceAtLeast(0).toInt()
+}
+
+/** The chosen auto-lock time: a setting, not a record. */
+class LockPrefs(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("lock", Context.MODE_PRIVATE)
+
+    var after: LockAfter
+        get() = LockAfter.from(prefs.getString("after", null))
+        set(value) = prefs.edit().putString("after", value.name).apply()
 }
 
 sealed interface Saved {

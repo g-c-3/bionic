@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Myour AI</string>
-    <string name="setup_note">Look, names, keys and updates.</string>
     <string name="version">Version %1$s</string>
     <string name="keys_add">+ Add key</string>
     <string name="keys_add_title">Paste your key</string>
@@ -108,7 +107,6 @@
     <string name="licences_apache">AndroidX and Kotlin libraries: Apache License 2.0.\n</string>
     <string name="close">Close</string>
     <string name="lock_title">Locked</string>
-    <string name="lock_passcode">Passcode</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_biometric">Use fingerprint or face</string>
     <string name="lock_use_passcode">Use passcode</string>
@@ -127,4 +125,32 @@
     <string name="lock_none_title">Your phone has no screen lock</string>
     <string name="lock_none_text">Set a PIN, pattern or password in your phone’s settings, then open the app again to protect it. Without one, a forgotten passcode could not be reset.</string>
     <string name="lock_not_now">Not now</string>
+    <string name="settings_back">Back to Settings</string>
+    <string name="page_assistant">Assistant</string>
+    <string name="page_assistant_holds">Names, tone and which company answers</string>
+    <string name="page_keys">Keys</string>
+    <string name="page_keys_holds">Add, test and delete provider keys</string>
+    <string name="page_memory">Memory</string>
+    <string name="page_memory_holds">What it remembers about you</string>
+    <string name="page_chats">Chats</string>
+    <string name="page_chats_holds">Summaries, clearing and deleting</string>
+    <string name="page_security">Security</string>
+    <string name="page_security_holds">When the app locks</string>
+    <string name="page_look">Appearance</string>
+    <string name="page_look_holds">Light or dark</string>
+    <string name="page_about">About and updates</string>
+    <string name="page_about_holds">Version, updates and licences</string>
+    <string name="lock_after_title">Lock the app</string>
+    <string name="lock_after_once">As soon as you leave it</string>
+    <string name="lock_after_1">After 1 minute away</string>
+    <string name="lock_after_5">After 5 minutes away</string>
+    <string name="lock_after_15">After 15 minutes away</string>
+    <string name="lock_after_screen">When the phone’s screen turns off</string>
+    <string name="lock_after_note">It also locks if Android closes the app.</string>
+    <string name="lock_next">Next</string>
+    <string name="lock_delete_digit">Delete last digit</string>
+    <plurals name="lock_entered">
+        <item quantity="one">%1$d digit entered</item>
+        <item quantity="other">%1$d digits entered</item>
+    </plurals>
 </resources>

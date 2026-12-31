@@ -12,6 +12,8 @@ object Spacing {
     val small = 8.dp
     val medium = 16.dp
     val large = 24.dp
+    val key = 64.dp
+    val keypad = 320.dp
 }
 
 private val Light = lightColorScheme(

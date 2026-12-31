@@ -34,7 +34,6 @@ import io.github.gc3.myourai.ui.design.Spacing
 fun ChatSettings() {
     val context = LocalContext.current.applicationContext
     var asking by remember { mutableStateOf(false) }
-    var licences by remember { mutableStateOf(false) }
     val prefs = remember { ScreenPrefs(context) }
     var clearOnClose by remember { mutableStateOf(prefs.clearOnClose) }
     var summarise by remember { mutableStateOf(prefs.summarise) }
@@ -93,7 +92,6 @@ fun ChatSettings() {
             onClick = { asking = true },
             enabled = ChatSession.ready && !ChatSession.busy && ChatSession.hasSaved,
         ) { Text(stringResource(R.string.chats_delete)) }
-        TextButton(onClick = { licences = true }) { Text(stringResource(R.string.licences)) }
     }
 
     if (asking) {
@@ -120,6 +118,13 @@ fun ChatSettings() {
             confirmButton = { TextButton(onClick = { reading = false }) { Text(stringResource(R.string.close)) } },
         )
     }
+}
+
+@Composable
+fun Licences() {
+    val context = LocalContext.current.applicationContext
+    var licences by remember { mutableStateOf(false) }
+    TextButton(onClick = { licences = true }) { Text(stringResource(R.string.licences)) }
 
     if (licences) {
         val text = remember { context.resources.openRawResource(R.raw.sqlcipher_license).bufferedReader().use { it.readText() } }

@@ -10,18 +10,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,31 +22,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.ui.chat.ChatScreen
 import io.github.gc3.myourai.ui.chat.ChatSession
-import io.github.gc3.myourai.ui.chat.ChatSettings
 import io.github.gc3.myourai.ui.design.AppTheme
-import io.github.gc3.myourai.ui.design.Spacing
 import io.github.gc3.myourai.ui.design.ThemeChoice
-import io.github.gc3.myourai.ui.design.ThemePicker
 import io.github.gc3.myourai.ui.design.ThemeStore
-import io.github.gc3.myourai.ui.keys.KeysSection
 import io.github.gc3.myourai.ui.lock.AppLock
+import io.github.gc3.myourai.ui.lock.LockPrefs
 import io.github.gc3.myourai.ui.lock.LockScreen
-import io.github.gc3.myourai.ui.memory.MemorySection
-import io.github.gc3.myourai.update.UpdateSection
+import io.github.gc3.myourai.ui.settings.SettingsScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) ChatSession.startedAnew(this)
+        AppLock.watchScreen(this)
         // No picture of the chat in the list of recent apps (Android 13 and later).
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
@@ -88,10 +75,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Leaving the app locks it; turning the phone does not. */
+    override fun onStart() {
+        super.onStart()
+        AppLock.returned(LockPrefs(this).after)
+    }
+
+    /** Leaving the app locks it, at once or after the chosen time; turning the phone does not. */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) AppLock.lock()
+        if (!isChangingConfigurations) AppLock.left(LockPrefs(this).after)
     }
 }
 
@@ -107,40 +99,5 @@ private fun App(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoice) 
                 ChatScreen { settings = true }
             }
         }
-    }
-}
-
-@Composable
-private fun SettingsScreen(
-    version: String,
-    theme: ThemeChoice,
-    chooseTheme: (ThemeChoice) -> Unit,
-    onBack: () -> Unit,
-) {
-    Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.large),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.chat_back)) }
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
-            Text(stringResource(R.string.setup_note), textAlign = TextAlign.Center)
-            ThemePicker(theme, chooseTheme)
-            KeysSection()
-            MemorySection()
-            ChatSettings()
-            UpdateSection()
-            Text(
-                stringResource(R.string.version, version),
-                style = MaterialTheme.typography.bodySmall,
-            )
     }
 }

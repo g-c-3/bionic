@@ -48,7 +48,7 @@ import kotlin.concurrent.thread
 private data class Result(val testing: Boolean, val failure: ProviderFailure? = null, val detail: String? = null)
 
 @Composable
-fun KeysSection() {
+fun KeysSection(assistant: Boolean) {
     val context = LocalContext.current.applicationContext
     val vault = remember { KeystoreVault(context) }
     var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
@@ -84,10 +84,11 @@ fun KeysSection() {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
-        NamesFields(current, ::keep)
-        FormalityPicker(current.formality) { keep(current.withFormality(it)) }
-        CompanyPicker(ENDPOINTS.filter { e -> current.ring.slots.any { it.key.providerId == e.id } })
-        for (endpoint in ENDPOINTS) {
+        if (assistant) {
+            NamesFields(current, ::keep)
+            FormalityPicker(current.formality) { keep(current.withFormality(it)) }
+            CompanyPicker(ENDPOINTS.filter { e -> current.ring.slots.any { it.key.providerId == e.id } })
+        } else for (endpoint in ENDPOINTS) {
             // Wraps whole items to the next line when large text leaves no room.
             FlowRow(
                 Modifier.fillMaxWidth(),
