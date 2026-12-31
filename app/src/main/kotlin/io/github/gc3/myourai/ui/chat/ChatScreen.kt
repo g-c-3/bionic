@@ -54,6 +54,9 @@ import io.github.gc3.myourai.providers.OPENROUTER
 import io.github.gc3.myourai.providers.Role
 import io.github.gc3.myourai.security.KeystoreVault
 import io.github.gc3.myourai.ui.design.Spacing
+import io.github.gc3.myourai.ui.lock.ThreeDialog
+import io.github.gc3.myourai.ui.lock.ThreeState
+import io.github.gc3.myourai.ui.lock.ThreeStore
 import io.github.gc3.myourai.ui.memory.AboutYou
 
 @Composable
@@ -62,6 +65,7 @@ fun ChatScreen(onSettings: () -> Unit) {
     val vault = remember { KeystoreVault(context) }
     var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
     var asking by remember { mutableStateOf(false) }
+    var unlocking by remember { mutableStateOf(false) }
     val usable = ENDPOINTS.filter { e -> book?.ring?.slots?.any { it.key.providerId == e.id } == true }
     val company = remember { ScreenPrefs(context).company }
     val only = usable.firstOrNull { it.id == company }
@@ -87,7 +91,12 @@ fun ChatScreen(onSettings: () -> Unit) {
             return
         }
         if (past != null) {
-            ChatSession.showPast(context, past)
+            // Old chats are behind the three-step lock.
+            if (ThreeState.open || !ThreeStore(context).needed()) {
+                ChatSession.showPast(context, past)
+            } else {
+                unlocking = true
+            }
             return
         }
         val current = book ?: return
@@ -156,6 +165,10 @@ fun ChatScreen(onSettings: () -> Unit) {
                     ChatSession.typed.isNotBlank(),
             ) { Text(stringResource(R.string.chat_send)) }
         }
+    }
+
+    if (unlocking) {
+        ThreeDialog(change = false, opened = { past?.let { ChatSession.showPast(context, it) } }) { unlocking = false }
     }
 
     ChatSession.proposed?.let { proposal ->

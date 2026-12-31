@@ -13,6 +13,8 @@ object Spacing {
     val medium = 16.dp
     val large = 24.dp
     val key = 64.dp
+    val swatch = 48.dp
+    val line = 1.dp
     val keypad = 320.dp
 }
 

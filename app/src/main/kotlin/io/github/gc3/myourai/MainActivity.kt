@@ -34,6 +34,7 @@ import io.github.gc3.myourai.ui.design.ThemeStore
 import io.github.gc3.myourai.ui.lock.AppLock
 import io.github.gc3.myourai.ui.lock.LockPrefs
 import io.github.gc3.myourai.ui.lock.LockScreen
+import io.github.gc3.myourai.ui.lock.ThreeState
 import io.github.gc3.myourai.ui.settings.SettingsScreen
 
 class MainActivity : ComponentActivity() {
@@ -83,7 +84,10 @@ class MainActivity : ComponentActivity() {
     /** Leaving the app locks it, at once or after the chosen time; turning the phone does not. */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) AppLock.left(LockPrefs(this).after)
+        if (!isChangingConfigurations) {
+            AppLock.left(LockPrefs(this).after)
+            ThreeState.close()
+        }
     }
 }
 

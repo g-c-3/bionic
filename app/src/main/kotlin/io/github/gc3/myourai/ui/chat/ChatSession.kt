@@ -42,7 +42,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 
 /** [from] is the small print under a bubble. A [note] comes from the app and is not a problem. */
-data class Line(val text: String, val role: Role?, val from: String? = null, val note: Boolean = false)
+data class Line(val text: String, val role: Role?, val from: String? = null, val note: Boolean = false, val old: Boolean = false)
 
 /** The choice that tries each company in turn. */
 const val AUTO = "auto"
@@ -171,9 +171,14 @@ object ChatSession {
         lines.add(Line(context.getString(R.string.past_found), null, note = true))
         val dates = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
         for (exchange in found) {
-            lines.add(Line(exchange.question, Role.USER, dates.format(Date(exchange.savedAt))))
-            lines.add(Line(exchange.answer, Role.ASSISTANT))
+            lines.add(Line(exchange.question, Role.USER, dates.format(Date(exchange.savedAt)), old = true))
+            lines.add(Line(exchange.answer, Role.ASSISTANT, old = true))
         }
+    }
+
+    /** Takes old chats that were looked up off the screen again. */
+    fun hidePast() {
+        lines.removeAll { it.old }
     }
 
     /** Removes the saved chat; the screen is cleared only once that has worked. */

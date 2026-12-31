@@ -29,6 +29,9 @@ import androidx.compose.ui.res.stringResource
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.answersUntilSummary
 import io.github.gc3.myourai.ui.design.Spacing
+import io.github.gc3.myourai.ui.lock.ThreeDialog
+import io.github.gc3.myourai.ui.lock.ThreeState
+import io.github.gc3.myourai.ui.lock.ThreeStore
 
 @Composable
 fun ChatSettings() {
@@ -38,6 +41,7 @@ fun ChatSettings() {
     var clearOnClose by remember { mutableStateOf(prefs.clearOnClose) }
     var summarise by remember { mutableStateOf(prefs.summarise) }
     var reading by remember { mutableStateOf(false) }
+    var unlocking by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
     Column {
@@ -69,7 +73,9 @@ fun ChatSettings() {
         }
         if (status != null) Text(status, style = MaterialTheme.typography.bodySmall)
         if (ChatSession.summary != null) {
-            TextButton(onClick = { reading = true }) { Text(stringResource(R.string.summary_show)) }
+            TextButton(onClick = {
+                if (ThreeState.open || !ThreeStore(context).needed()) reading = true else unlocking = true
+            }) { Text(stringResource(R.string.summary_show)) }
         }
         Row(
             Modifier
@@ -109,8 +115,10 @@ fun ChatSettings() {
         )
     }
 
+    if (unlocking) ThreeDialog(change = false, opened = { reading = true }) { unlocking = false }
+
     val summary = ChatSession.summary
-    if (reading && summary != null) {
+    if (reading && summary != null && (ThreeState.open || !ThreeStore(context).needed())) {
         AlertDialog(
             onDismissRequest = { reading = false },
             title = { Text(stringResource(R.string.summary_title)) },

@@ -37,7 +37,10 @@ import io.github.gc3.myourai.ui.design.Spacing
 import io.github.gc3.myourai.ui.design.ThemeChoice
 import io.github.gc3.myourai.ui.design.ThemePicker
 import io.github.gc3.myourai.ui.keys.KeysSection
+import io.github.gc3.myourai.ui.lock.Guarded
 import io.github.gc3.myourai.ui.lock.LockPrefs
+import io.github.gc3.myourai.ui.lock.ThreeDialog
+import io.github.gc3.myourai.ui.lock.ThreeStore
 import io.github.gc3.myourai.ui.memory.MemorySection
 import io.github.gc3.myourai.update.UpdateSection
 
@@ -82,9 +85,12 @@ fun SettingsScreen(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoic
                 }
                 Page.ASSISTANT -> KeysSection(assistant = true)
                 Page.KEYS -> KeysSection(assistant = false)
-                Page.MEMORY -> MemorySection()
+                Page.MEMORY -> Guarded { MemorySection() }
                 Page.CHATS -> ChatSettings()
-                Page.SECURITY -> LockChoice()
+                Page.SECURITY -> {
+                    LockChoice()
+                    ThreeChoice()
+                }
                 Page.LOOK -> ThemePicker(theme, chooseTheme)
                 Page.ABOUT -> {
                     Text(stringResource(R.string.version, version))
@@ -94,6 +100,20 @@ fun SettingsScreen(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoic
             }
         }
     }
+}
+
+@Composable
+private fun ThreeChoice() {
+    val context = LocalContext.current.applicationContext
+    var asking by rememberSaveable { mutableStateOf(false) }
+    // Unreadable counts as made: replacing it goes through the same checks.
+    val made = runCatching { ThreeStore(context).load() != null }.getOrDefault(true)
+    Text(stringResource(R.string.three_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.three_about))
+    TextButton(onClick = { asking = true }) {
+        Text(stringResource(if (made) R.string.three_change else R.string.three_set_up))
+    }
+    if (asking) ThreeDialog(change = true) { asking = false }
 }
 
 @Composable
