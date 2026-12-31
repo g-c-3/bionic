@@ -154,7 +154,7 @@
         <item quantity="other">%1$d digits entered</item>
     </plurals>
     <string name="three_title">Three-step lock</string>
-    <string name="three_about">Guards what you look back at: memory, the chat summary and old chats. It closes when you leave the app.</string>
+    <string name="three_about">Guards what you look back at: memory, the chat summary and old chats. A fingerprint or face also opens it. It closes when you leave the app.</string>
     <string name="three_set_up">Set it up</string>
     <string name="three_change">Change it</string>
     <string name="three_guarded">This is behind the three-step lock.</string>
@@ -198,4 +198,6 @@
     <string name="colour_black">Black</string>
     <string name="colour_white">White</string>
     <string name="colour_peach">Peach</string>
+    <string name="three_biometric_prompt">Open what is locked</string>
+    <string name="three_use_steps">Use the three steps</string>
 </resources>

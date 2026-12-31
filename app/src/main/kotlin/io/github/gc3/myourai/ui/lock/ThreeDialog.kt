@@ -117,6 +117,16 @@ fun ThreeDialog(change: Boolean, opened: () -> Unit = {}, done: () -> Unit) {
                         Forgot(store, null) {}
                     }
                     else -> {
+                        // A fingerprint or face opens in place of the three steps; changing the lock still asks them.
+                        if (!change) {
+                            Biometric {
+                                // The owner is here, so wrong tries and a started reset are cleared.
+                                if (lock.fails != 0 || lock.reset != null) store.save(lock.copy(fails = 0, reset = null))
+                                ThreeState.waitUntil = 0L
+                                ThreeState.nextTry()
+                                finish()
+                            }
+                        }
                         Ask(store, lock, { loaded = Result.success(it) }) {
                             if (change) {
                                 ThreeState.replacing = true
@@ -129,6 +139,17 @@ fun ThreeDialog(change: Boolean, opened: () -> Unit = {}, done: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Biometric(proved: () -> Unit) {
+    val activity = checkNotNull(LocalActivity.current)
+    if (!PhoneCheck.hasBiometric(activity)) return
+    val title = stringResource(R.string.three_biometric_prompt)
+    val steps = stringResource(R.string.three_use_steps)
+    Button(onClick = { PhoneCheck.biometric(activity, title, steps, proved) }) {
+        Text(stringResource(R.string.lock_biometric))
     }
 }
 
