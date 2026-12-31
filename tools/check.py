@@ -42,6 +42,12 @@ def docs(root):
     known = [int(n) for n in re.findall(r"^## (\d+)\.", decisions, re.M)]
     if known != list(range(1, len(known) + 1)):
         errors.append("decision numbers are not 1..N in order")
+    index = (root / "INDEX.md").read_text(encoding="utf-8")
+    for name, pattern in (("DECISIONS", r"^## (\d+)\."), ("NOTES", r"^## (\d+)\."), ("ROADMAP", r"DP(\d+)")):
+        numbers = [int(n) for n in re.findall(pattern, (root / f"{name}.md").read_text(encoding="utf-8"), re.M)]
+        row = re.search(rf"^\| {name}\.md \|.*?(\d+) \|$", index, re.M) if name != "ROADMAP" else re.search(r"DP1 to DP(\d+)", index)
+        if not row or int(row.group(1)) != max(numbers):
+            errors.append(f"INDEX range for {name}.md is not up to {max(numbers)}")
     for name in ("ROADMAP.md", "ARCHITECTURE.md", "SESSIONS.md", "INDEX.md"):
         for m in re.finditer(r"[Dd]ecisions? (\d+)", (root / name).read_text(encoding="utf-8")):
             if int(m.group(1)) not in known:

@@ -2,6 +2,7 @@ package io.github.gc3.myourai
 
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -30,8 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import io.github.gc3.myourai.ui.chat.ChatScreen
 import io.github.gc3.myourai.ui.chat.ChatSession
@@ -42,6 +45,8 @@ import io.github.gc3.myourai.ui.design.ThemeChoice
 import io.github.gc3.myourai.ui.design.ThemePicker
 import io.github.gc3.myourai.ui.design.ThemeStore
 import io.github.gc3.myourai.ui.keys.KeysSection
+import io.github.gc3.myourai.ui.lock.AppLock
+import io.github.gc3.myourai.ui.lock.LockScreen
 import io.github.gc3.myourai.ui.memory.MemorySection
 import io.github.gc3.myourai.update.UpdateSection
 
@@ -49,6 +54,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) ChatSession.startedAnew(this)
+        // No picture of the chat in the list of recent apps (Android 13 and later).
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
         val info = packageManager.getPackageInfo(packageName, 0)
         val version = versionLabel(info.versionName, info.longVersionCode)
@@ -68,12 +75,23 @@ class MainActivity : ComponentActivity() {
                     window.setBackgroundDrawable(ColorDrawable(background))
                     onDispose {}
                 }
-                App(version, theme) {
-                    theme = it
-                    store.save(it)
+                // The app stays composed under the lock, so a reply on its way is not lost; it is not drawn or read out.
+                val hidden = if (AppLock.locked) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
+                Box(hidden) {
+                    App(version, theme) {
+                        theme = it
+                        store.save(it)
+                    }
                 }
+                if (AppLock.locked) LockScreen()
             }
         }
+    }
+
+    /** Leaving the app locks it; turning the phone does not. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) AppLock.lock()
     }
 }
 
