@@ -16,6 +16,16 @@ class KeyCheckTest {
     }
 
     @Test
+    fun aWrongKeyAnsweredWith400IsRefused() {
+        val xai = """{"code":"invalid-argument","error":"Incorrect API key provided."}"""
+        assertEquals(KeyHealth.REJECTED, keyHealth(GROK, 400, xai))
+        assertEquals(KeyHealth.UNKNOWN, keyHealth(GROK, 400, """{"code":"invalid-argument","error":"Bad model"}"""))
+        val sent = OpenAiCompatibleProvider({ _, _, _ -> HttpReply(400, null, xai.reader().buffered()) }, GROK) { "k" }
+            .stream(ChatRequest("", emptyList())).toList()
+        assertEquals(ProviderFailure.KeyRejected, (sent.last() as ChatEvent.Failed).failure)
+    }
+
+    @Test
     fun aBlockedXaiKeyIsRefused() {
         assertEquals(KeyHealth.REJECTED, keyHealth(GROK, 200, """{"api_key_blocked":true}"""))
         assertEquals(KeyHealth.FINE, keyHealth(GROK, 200, """{"api_key_blocked":false,"team_blocked":false}"""))

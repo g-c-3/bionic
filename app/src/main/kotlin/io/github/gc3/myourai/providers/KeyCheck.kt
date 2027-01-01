@@ -14,13 +14,17 @@ fun checkUrl(endpoint: Endpoint): String = endpoint.baseUrl + when (endpoint) {
 
 /** Only a clear refusal counts, so that an outage or a changed address never condemns a good key. */
 fun keyHealth(endpoint: Endpoint, status: Int, body: String): KeyHealth = when {
-    status == 401 -> KeyHealth.REJECTED
-    // Gemini answers a wrong key with 400.
-    status == 400 && endpoint == GEMINI && ("API_KEY_INVALID" in body || "API key not valid" in body) ->
-        KeyHealth.REJECTED
+    status == 401 || wrongKey400(endpoint, status, body) -> KeyHealth.REJECTED
     status != 200 -> KeyHealth.UNKNOWN
     endpoint == GROK && blocked(body) -> KeyHealth.REJECTED
     else -> KeyHealth.FINE
+}
+
+/** Gemini and xAI answer a wrong key with 400, which they also use for other faults, so the words decide. */
+fun wrongKey400(endpoint: Endpoint, status: Int, body: String): Boolean = status == 400 && when (endpoint) {
+    GEMINI -> "API_KEY_INVALID" in body || "API key not valid" in body
+    GROK -> body.contains("Incorrect API key", ignoreCase = true)
+    else -> false
 }
 
 private fun blocked(body: String): Boolean {

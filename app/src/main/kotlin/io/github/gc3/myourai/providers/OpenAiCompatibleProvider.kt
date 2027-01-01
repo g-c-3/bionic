@@ -60,6 +60,8 @@ class OpenAiCompatibleProvider(
                     val unpaid = reply.status == 403 && "any credits" in error
                     val failure = if (unpaid) {
                         ProviderFailure.NoCredit
+                    } else if (wrongKey400(endpoint, reply.status, error)) {
+                        ProviderFailure.KeyRejected
                     } else {
                         failureFor(reply.status, spent, reply.retryAfterSeconds)
                     }
