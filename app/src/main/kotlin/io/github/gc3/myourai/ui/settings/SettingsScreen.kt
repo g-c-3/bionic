@@ -48,6 +48,7 @@ private enum class Page(val title: Int, val holds: Int) {
     ASSISTANT(R.string.page_assistant, R.string.page_assistant_holds),
     KEYS(R.string.page_keys, R.string.page_keys_holds),
     MEMORY(R.string.page_memory, R.string.page_memory_holds),
+    ACTIVITY(R.string.page_activity, R.string.page_activity_holds),
     CHATS(R.string.page_chats, R.string.page_chats_holds),
     SECURITY(R.string.page_security, R.string.page_security_holds),
     LOOK(R.string.page_look, R.string.page_look_holds),
@@ -86,6 +87,7 @@ fun SettingsScreen(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoic
                 Page.ASSISTANT -> KeysSection(assistant = true)
                 Page.KEYS -> KeysSection(assistant = false)
                 Page.MEMORY -> Guarded { MemorySection() }
+                Page.ACTIVITY -> Guarded { ActivitySection() }
                 Page.CHATS -> ChatSettings()
                 Page.SECURITY -> {
                     LockChoice()

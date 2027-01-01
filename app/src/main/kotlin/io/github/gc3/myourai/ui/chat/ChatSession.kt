@@ -12,6 +12,9 @@ import io.github.gc3.myourai.agent.Checked
 import io.github.gc3.myourai.agent.PHONE_TOOLS
 import io.github.gc3.myourai.agent.checkCall
 import io.github.gc3.myourai.agent.matchingApps
+import io.github.gc3.myourai.data.AuditStore
+import io.github.gc3.myourai.data.LogEntry
+import io.github.gc3.myourai.data.Outcome
 import io.github.gc3.myourai.providers.ToolCall
 import io.github.gc3.myourai.tools.AndroidActions
 import io.github.gc3.myourai.tools.PhoneApp
@@ -354,6 +357,7 @@ object ChatSession {
         waiting = null
         if (!yes) {
             note(context, current.question, context.getString(R.string.action_cancelled), true)
+            record(context, actionText(context, current.action), Outcome.CANCELLED)
             return
         }
         val phone = AndroidActions(context)
@@ -365,6 +369,14 @@ object ChatSession {
         val what = actionText(context, current.action, app)
         val text = context.getString(if (done) R.string.action_handed else R.string.action_failed, what)
         note(context, current.question, text, done)
+        record(context, what, if (done) Outcome.SENT else Outcome.FAILED)
+    }
+
+    private fun record(context: Context, what: String, outcome: Outcome) {
+        val entry = LogEntry(System.currentTimeMillis(), what, outcome)
+        if (runCatching { AuditStore(context).add(entry) }.isFailure) {
+            lines.add(Line(context.getString(R.string.activity_save_failed), null))
+        }
     }
 
     private fun note(context: Context, question: String, text: String, good: Boolean) {
