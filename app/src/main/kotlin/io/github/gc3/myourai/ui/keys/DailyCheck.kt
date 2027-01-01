@@ -16,6 +16,8 @@ import kotlin.concurrent.thread
 private const val ON = "on"
 private const val DAY = "day"
 private const val REFUSED = "refused"
+/** Refused keys whose notice on the chat screen was put away until the next check. */
+private const val HIDDEN = "hidden"
 
 /**
  * The once-a-day look at the saved keys, off until switched on. Runs only as the app opens, and only with companies
@@ -34,22 +36,30 @@ object DailyCheck {
     }
 
     fun turn(context: Context, on: Boolean) {
-        val edit = prefs(context).edit().putBoolean(ON, on).remove(DAY)
-        if (!on) edit.remove(REFUSED)
-        edit.apply()
+        prefs(context).edit().putBoolean(ON, on).remove(DAY).apply()
         changes++
         run(context)
     }
 
-    /** The names of saved keys that were refused, as the screens call them. */
-    fun refused(context: Context): List<String> {
+    /** The ids of keys that a check or a test found refused. */
+    fun refusedIds(context: Context): Set<String> {
         changes
-        val ids = prefs(context).getStringSet(REFUSED, null).orEmpty()
+        return prefs(context).getStringSet(REFUSED, null).orEmpty()
+    }
+
+    /** The names of the saved keys that the chat screen's notice is about. */
+    fun notice(context: Context): List<String> {
+        val ids = refusedIds(context) - prefs(context).getStringSet(HIDDEN, null).orEmpty()
         if (ids.isEmpty()) return emptyList()
         val book = runCatching { KeystoreVault(context).load() }.getOrNull() ?: return emptyList()
         return book.ring.slots.filter { it.key.id in ids }.mapNotNull { slot ->
             ENDPOINTS.firstOrNull { it.id == slot.key.providerId }?.let { keyLabel(it.name, slot.key) }
         }
+    }
+
+    fun flag(context: Context, id: String) {
+        prefs(context).edit().putStringSet(REFUSED, refusedIds(context) + id).apply()
+        changes++
     }
 
     /** Takes a key off the notice, as when a test of it has just worked. */
@@ -62,7 +72,7 @@ object DailyCheck {
     }
 
     fun hide(context: Context) {
-        prefs(context).edit().remove(REFUSED).apply()
+        prefs(context).edit().putStringSet(HIDDEN, refusedIds(context)).apply()
         changes++
     }
 
@@ -88,7 +98,7 @@ object DailyCheck {
                 val refused = prefs.getStringSet(REFUSED, null).orEmpty() +
                     found.filterValues { it == KeyHealth.REJECTED }.keys -
                     found.filterValues { it == KeyHealth.FINE }.keys
-                prefs.edit().putString(DAY, today).putStringSet(REFUSED, refused).apply()
+                prefs.edit().putString(DAY, today).putStringSet(REFUSED, refused).remove(HIDDEN).apply()
                 changes++
             }
         }

@@ -126,7 +126,7 @@ fun ChatScreen(onKeys: () -> Unit, onSettings: () -> Unit) {
                 TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
             }
         }
-        val refused = remember(DailyCheck.changes) { DailyCheck.refused(context) }
+        val refused = remember(DailyCheck.changes) { DailyCheck.notice(context) }
         if (refused.isNotEmpty()) {
             Text(
                 stringResource(R.string.check_notice, refused.joinToString()),

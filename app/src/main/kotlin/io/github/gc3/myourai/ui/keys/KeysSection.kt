@@ -5,10 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -85,6 +89,7 @@ fun KeysSection(assistant: Boolean) {
                 val failed = last as? ChatEvent.Failed
                 results[key.id] = Result(testing = false, failure = failed?.failure, detail = failed?.detail)
                 if (failed == null) DailyCheck.clear(context, key.id)
+                if (failed?.failure == ProviderFailure.KeyRejected) DailyCheck.flag(context, key.id)
             }
         }
     }
@@ -95,6 +100,39 @@ fun KeysSection(assistant: Boolean) {
             FormalityPicker(current.formality) { keep(current.withFormality(it)) }
             CompanyPicker(ENDPOINTS.filter { e -> current.ring.slots.any { it.key.providerId == e.id } })
         } else {
+            val refused = DailyCheck.refusedIds(context)
+            val bad = current.ring.slots.map { it.key }.filter { it.id in refused }
+            if (bad.isNotEmpty()) {
+                Card(
+                    Modifier.fillMaxWidth().padding(bottom = Spacing.medium),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                ) {
+                    Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                        Text(stringResource(R.string.check_panel), style = MaterialTheme.typography.titleMedium)
+                        bad.forEach { key ->
+                            val endpoint = endpointOf(key)
+                            val label = keyLabel(endpoint.name, key)
+                            Text("$label  ${maskKey(current.secret(key.id))}", style = MaterialTheme.typography.titleSmall)
+                            val result = results[key.id]
+                            Text(
+                                if (result == null) stringResource(R.string.check_refused) else resultText(endpoint, label, result),
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                                FilledTonalButton(
+                                    enabled = result?.testing != true,
+                                    onClick = {
+                                        if (endpoint.id in current.consented) test(key, current.secret(key.id)) else asking = key
+                                    },
+                                ) { Text(stringResource(R.string.keys_test)) }
+                                FilledTonalButton(onClick = { removing = key }) { Text(stringResource(R.string.keys_delete)) }
+                            }
+                        }
+                    }
+                }
+            }
             DailyCheckSwitch()
         }
         if (!assistant) for (endpoint in ENDPOINTS) {
@@ -161,6 +199,7 @@ fun KeysSection(assistant: Boolean) {
             confirmButton = {
                 Button(onClick = {
                     keep(current.remove(key.id))
+                    if (!saveFailed) DailyCheck.clear(context, key.id)
                     removing = null
                 }) { Text(stringResource(R.string.keys_delete)) }
             },

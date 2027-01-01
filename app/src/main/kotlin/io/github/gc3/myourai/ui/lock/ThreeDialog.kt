@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,12 @@ import kotlinx.coroutines.withContext
 fun Guarded(content: @Composable () -> Unit) {
     val context = LocalContext.current.applicationContext
     var asking by rememberSaveable { mutableStateOf(false) }
+    // With a fingerprint or face to offer, coming here is enough to ask for it.
+    val activity = checkNotNull(LocalActivity.current)
+    LaunchedEffect(AppLock.visit) {
+        val made = runCatching { ThreeStore(context).load() != null }.getOrDefault(false)
+        if (!ThreeState.open && made && PhoneCheck.hasBiometric(activity)) asking = true
+    }
     if (ThreeState.open || !ThreeStore(context).needed()) {
         content()
     } else {
@@ -148,7 +155,10 @@ private fun Biometric(proved: () -> Unit) {
     if (!PhoneCheck.hasBiometric(activity)) return
     val title = stringResource(R.string.three_biometric_prompt)
     val steps = stringResource(R.string.three_use_steps)
-    Button(onClick = { PhoneCheck.biometric(activity, title, steps, proved) }) {
+    val ask = { PhoneCheck.biometric(activity, title, steps, proved) }
+    // Not under the app's own lock, which asks for itself.
+    if (!AppLock.locked) PromptOnce(ask)
+    Button(onClick = ask) {
         Text(stringResource(R.string.lock_biometric))
     }
 }

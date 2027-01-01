@@ -169,7 +169,9 @@ private fun Enter(activity: Activity, store: PasscodeStore, saved: Saved, change
             },
         ) { Text(stringResource(R.string.lock_unlock)) }
         if (PhoneCheck.hasBiometric(activity)) {
-            TextButton(onClick = { PhoneCheck.biometric(activity, title, usePasscode) { AppLock.open() } }) {
+            val ask = { PhoneCheck.biometric(activity, title, usePasscode) { AppLock.open() } }
+            PromptOnce(ask)
+            TextButton(onClick = ask) {
                 Text(stringResource(R.string.lock_biometric))
             }
         }

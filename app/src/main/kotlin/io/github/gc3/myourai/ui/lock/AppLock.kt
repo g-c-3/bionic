@@ -21,6 +21,10 @@ object AppLock {
     var locked by mutableStateOf(true)
         private set
 
+    /** Goes up each time the app is left. */
+    var visit by mutableStateOf(0)
+        private set
+
     /** The phone's own lock proved the owner, who may now choose a new passcode. */
     var resetting by mutableStateOf(false)
 
@@ -34,6 +38,7 @@ object AppLock {
 
     fun left(after: LockAfter) {
         resetting = false
+        visit++
         leftAt = SystemClock.elapsedRealtime()
         if (after == LockAfter.AT_ONCE) lock()
     }
