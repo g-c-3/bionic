@@ -9,6 +9,13 @@ import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
 
 private const val NAME = "chat.db"
 
+/** The one way the database is opened, so that the update test opens it as the app does. */
+internal fun openChatDatabase(context: Context, path: String, key: ByteArray): ChatDatabase =
+    Room.databaseBuilder<ChatDatabase>(context, path)
+        .setDriver(SQLCipherDriver(key, null, null))
+        .addMigrations(ADD_MONEY)
+        .build()
+
 /** The chat in a SQLCipher database, under a random key that is itself sealed by Android Keystore. */
 class EncryptedChatStore(private val context: Context, private val now: () -> Long) : ChatStore {
     private val dao by lazy { open().exchanges() }
@@ -24,9 +31,7 @@ class EncryptedChatStore(private val context: Context, private val now: () -> Lo
         System.loadLibrary("sqlcipher")
         val database = context.getDatabasePath(NAME)
         database.parentFile?.mkdirs()
-        return Room.databaseBuilder<ChatDatabase>(context, database.absolutePath)
-            .setDriver(SQLCipherDriver(passphrase(database), null, null))
-            .build()
+        return openChatDatabase(context, database.absolutePath, passphrase(database))
     }
 
     /** SQLCipher's raw key form, which skips the slow stretching that only a typed password needs. */

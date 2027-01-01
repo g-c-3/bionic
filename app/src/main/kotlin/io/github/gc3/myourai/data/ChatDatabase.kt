@@ -29,7 +29,19 @@ interface ExchangeDao {
 }
 
 /** A change to these tables needs a new version and a tested migration. */
-@Database(entities = [ExchangeRow::class], version = 1, exportSchema = false)
+@Database(
+    entities = [
+        ExchangeRow::class,
+        PersonRow::class,
+        CategoryRow::class,
+        TxnRow::class,
+        LoanRow::class,
+        RepaymentRow::class,
+        MoneyChangeRow::class,
+    ],
+    version = 2,
+    exportSchema = false,
+)
 abstract class ChatDatabase : RoomDatabase() {
     abstract fun exchanges(): ExchangeDao
 }

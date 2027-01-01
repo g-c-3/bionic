@@ -21,6 +21,7 @@ android {
         applicationId = "io.github.gc3.myourai"
         minSdk = 29
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = run
         versionName = "${run / 100}.${run / 10 % 10}.${run % 10}"
 
@@ -76,4 +77,6 @@ dependencies {
     implementation(libs.sqlcipher)
     ksp(libs.room3.compiler)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }
