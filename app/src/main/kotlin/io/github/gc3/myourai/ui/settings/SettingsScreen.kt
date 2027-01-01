@@ -56,8 +56,8 @@ private enum class Page(val title: Int, val holds: Int) {
 
 /** A list of categories, each opening its own page. */
 @Composable
-fun SettingsScreen(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoice) -> Unit, onBack: () -> Unit) {
-    var page by rememberSaveable { mutableStateOf<Page?>(null) }
+fun SettingsScreen(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoice) -> Unit, keys: Boolean, onBack: () -> Unit) {
+    var page by rememberSaveable { mutableStateOf(if (keys) Page.KEYS else null) }
     BackHandler(enabled = page != null) { page = null }
     val open = page
 

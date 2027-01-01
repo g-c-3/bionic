@@ -17,3 +17,9 @@ fun interface HttpTransport {
     @Throws(IOException::class)
     fun post(url: String, headers: Map<String, String>, body: String): HttpReply
 }
+
+/** A plain look-up, which sends no body. */
+fun interface HttpProbe {
+    @Throws(IOException::class)
+    fun get(url: String, headers: Map<String, String>): HttpReply
+}

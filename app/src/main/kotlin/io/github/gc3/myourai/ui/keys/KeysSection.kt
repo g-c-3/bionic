@@ -3,12 +3,15 @@ package io.github.gc3.myourai.ui.keys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role as SwitchRole
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import io.github.gc3.myourai.R
@@ -41,6 +45,7 @@ import io.github.gc3.myourai.providers.keyLabel
 import io.github.gc3.myourai.security.KeyBook
 import io.github.gc3.myourai.security.KeystoreVault
 import io.github.gc3.myourai.security.maskKey
+import io.github.gc3.myourai.ui.design.Spacing
 import java.util.UUID
 import kotlin.concurrent.thread
 
@@ -79,6 +84,7 @@ fun KeysSection(assistant: Boolean) {
             context.mainExecutor.execute {
                 val failed = last as? ChatEvent.Failed
                 results[key.id] = Result(testing = false, failure = failed?.failure, detail = failed?.detail)
+                if (failed == null) DailyCheck.clear(context, key.id)
             }
         }
     }
@@ -88,7 +94,10 @@ fun KeysSection(assistant: Boolean) {
             NamesFields(current, ::keep)
             FormalityPicker(current.formality) { keep(current.withFormality(it)) }
             CompanyPicker(ENDPOINTS.filter { e -> current.ring.slots.any { it.key.providerId == e.id } })
-        } else for (endpoint in ENDPOINTS) {
+        } else {
+            DailyCheckSwitch()
+        }
+        if (!assistant) for (endpoint in ENDPOINTS) {
             // Wraps whole items to the next line when large text leaves no room.
             FlowRow(
                 Modifier.fillMaxWidth(),
@@ -182,6 +191,21 @@ fun KeysSection(assistant: Boolean) {
             dismissButton = { TextButton(onClick = { asking = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+@Composable
+private fun DailyCheckSwitch() {
+    val context = LocalContext.current.applicationContext
+    val on = DailyCheck.isOn(context)
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = on, role = SwitchRole.Switch) { DailyCheck.turn(context, it) },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.check_daily), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked = on, onCheckedChange = null)
+    }
+    Text(stringResource(R.string.check_about), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

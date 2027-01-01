@@ -84,6 +84,11 @@
     <string name="notes_empty">Nothing here yet.</string>
     <string name="notes_part">%1$s %2$d</string>
     <string name="notes_unreadable">The notes could not be opened. They have been left as they are.</string>
+    <string name="check_daily">Check my keys daily</string>
+    <string name="check_about">At most once a day, when you open the app, each saved key is sent to its own company to ask whether it still works. No chat is sent. Only companies you have already agreed to are asked. It does not see used-up credit or limits.</string>
+    <string name="check_notice">Refused: %1$s. The key may be wrong, expired or removed.</string>
+    <string name="check_open">Open my keys</string>
+    <string name="check_hide">Hide</string>
     <string name="summarise">Summarise long chats</string>
     <string name="summarise_note">Now and then the app asks the AI company that just answered to sum up older messages. This is an extra request on your key. The summary is kept encrypted on this phone and sent with later messages. It also picks out new notes about you, which wait in Memory for your OK. Deleting the saved chat deletes the summary and the notes still waiting.</string>
     <string name="summary_working">Summarising earlier messages…</string>

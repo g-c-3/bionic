@@ -57,10 +57,11 @@ import io.github.gc3.myourai.ui.design.Spacing
 import io.github.gc3.myourai.ui.lock.ThreeDialog
 import io.github.gc3.myourai.ui.lock.ThreeState
 import io.github.gc3.myourai.ui.lock.ThreeStore
+import io.github.gc3.myourai.ui.keys.DailyCheck
 import io.github.gc3.myourai.ui.memory.AboutYou
 
 @Composable
-fun ChatScreen(onSettings: () -> Unit) {
+fun ChatScreen(onKeys: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val vault = remember { KeystoreVault(context) }
     var book by remember { mutableStateOf(runCatching { vault.load() }.getOrNull()) }
@@ -123,6 +124,17 @@ fun ChatScreen(onSettings: () -> Unit) {
                     ) { Text(stringResource(R.string.chat_clear)) }
                 }
                 TextButton(onClick = onSettings) { Text(stringResource(R.string.chat_settings)) }
+            }
+        }
+        val refused = remember(DailyCheck.changes) { DailyCheck.refused(context) }
+        if (refused.isNotEmpty()) {
+            Text(
+                stringResource(R.string.check_notice, refused.joinToString()),
+                color = MaterialTheme.colorScheme.error,
+            )
+            FlowRow {
+                TextButton(onClick = onKeys) { Text(stringResource(R.string.check_open)) }
+                TextButton(onClick = { DailyCheck.hide(context) }) { Text(stringResource(R.string.check_hide)) }
             }
         }
         if (count == 0) {

@@ -31,6 +31,7 @@ import io.github.gc3.myourai.ui.chat.ChatSession
 import io.github.gc3.myourai.ui.design.AppTheme
 import io.github.gc3.myourai.ui.design.ThemeChoice
 import io.github.gc3.myourai.ui.design.ThemeStore
+import io.github.gc3.myourai.ui.keys.DailyCheck
 import io.github.gc3.myourai.ui.lock.AppLock
 import io.github.gc3.myourai.ui.lock.LockPrefs
 import io.github.gc3.myourai.ui.lock.LockScreen
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppLock.returned(LockPrefs(this).after)
+        DailyCheck.run(this)
     }
 
     /** Leaving the app locks it, at once or after the chosen time; turning the phone does not. */
@@ -94,13 +96,20 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(version: String, theme: ThemeChoice, chooseTheme: (ThemeChoice) -> Unit) {
     var settings by rememberSaveable { mutableStateOf(false) }
+    var toKeys by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = settings) { settings = false }
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding()) {
             if (settings) {
-                SettingsScreen(version, theme, chooseTheme) { settings = false }
+                SettingsScreen(version, theme, chooseTheme, toKeys) { settings = false }
             } else {
-                ChatScreen { settings = true }
+                ChatScreen(onKeys = {
+                    toKeys = true
+                    settings = true
+                }) {
+                    toKeys = false
+                    settings = true
+                }
             }
         }
     }
