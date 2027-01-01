@@ -42,6 +42,33 @@ class OpenAiCompatibleProviderTest {
     }
 
     @Test
+    fun joinsTheFunctionAskedFor() {
+        val body = """
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"set_alarm","arguments":""}}]}}]}
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"time\":"}}]}}]}
+            data: {"choices":[{"delta":{"tool_calls":[{"index":1,"function":{"name":"open_app","arguments":"{}"}}]}}]}
+            data: {"choices":[{"delta":{"tool_calls":[{"function":{"arguments":"\"07:00\"}"}}]},"finish_reason":"tool_calls"}]}
+        """.trimIndent()
+        val expected = listOf(ChatEvent.Called(ToolCall("set_alarm", """{"time":"07:00"}""")), ChatEvent.Done)
+        assertEquals(expected, run(200, body))
+    }
+
+    @Test
+    fun asksAgainWithoutFunctionsWhenRefused() {
+        val bodies = mutableListOf<String>()
+        val transport = HttpTransport { _, _, json ->
+            bodies.add(json)
+            val reply = if ("\"tools\"" in json) 404 to "{}" else 200 to "data: [DONE]"
+            HttpReply(reply.first, null, reply.second.reader().buffered()) {}
+        }
+        val withTools = request.copy(tools = listOf(ToolSpec("a", "b", """{"type":"object"}""")))
+        val events = OpenAiCompatibleProvider(transport, GROQ) { "test" }.stream(withTools).toList()
+        assertEquals(listOf(ChatEvent.Done), events)
+        assertEquals(2, bodies.size)
+        assertEquals("a", ((((parseJson(bodies[0]) as Map<*, *>)["tools"] as List<*>)[0] as Map<*, *>)["function"] as Map<*, *>)["name"])
+    }
+
+    @Test
     fun sortsErrors() {
         assertEquals(ProviderFailure.RateLimited(5), failureOf(run(429, "{}", 5)))
         val spent = run(429, """{"error":{"code":"insufficient_quota"}}""")

@@ -1,5 +1,6 @@
 package io.github.gc3.myourai.agent
 
+import io.github.gc3.myourai.providers.ToolSpec
 import io.github.gc3.myourai.providers.parseJson
 import java.time.DateTimeException
 import java.time.DayOfWeek
@@ -20,6 +21,33 @@ sealed interface Checked {
     /** [reason] goes back to the model so it can ask or try again. */
     data class Refused(val reason: String) : Checked
 }
+
+private fun schema(properties: String, required: String) =
+    """{"type":"object","properties":{$properties},"required":[$required]}"""
+
+private fun field(name: String, about: String, type: String = "string") =
+    """"$name":{"type":"$type","description":"$about"}"""
+
+/** What the model is told it may ask for; [checkCall] holds it to this. */
+val PHONE_TOOLS = listOf(
+    ToolSpec(
+        "set_alarm",
+        "Set an alarm in the phone's clock app.",
+        schema(field("time", "24-hour HH:MM") + "," + field("label", "Short name, optional"), "\"time\""),
+    ),
+    ToolSpec(
+        "add_event",
+        "Add an event to the user's calendar.",
+        schema(
+            field("title", "Short title") + "," +
+                field("day", "As the user said it: today, tomorrow, a weekday, in N days, or YYYY-MM-DD") + "," +
+                field("time", "Start, 24-hour HH:MM; leave out for all day") + "," +
+                field("minutes", "Length, optional", "integer"),
+            "\"title\",\"day\"",
+        ),
+    ),
+    ToolSpec("open_app", "Open an app on the phone.", schema(field("name", "The app's name"), "\"name\"")),
+)
 
 private class Refusal(val reason: String) : Exception()
 

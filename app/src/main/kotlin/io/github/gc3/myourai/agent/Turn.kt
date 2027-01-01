@@ -4,11 +4,12 @@ import io.github.gc3.myourai.providers.ApiKey
 import io.github.gc3.myourai.providers.ChatEvent
 import io.github.gc3.myourai.providers.KeyRing
 import io.github.gc3.myourai.providers.ProviderFailure
+import io.github.gc3.myourai.providers.ToolCall
 
 sealed interface TurnEvent {
     /** The whole answer so far. */
     data class Writing(val text: String) : TurnEvent
-    data class Finished(val text: String) : TurnEvent
+    data class Finished(val text: String, val call: ToolCall? = null) : TurnEvent
     /** The answer starts again on [to]; drop what [from] wrote. */
     data class Switched(val from: ApiKey, val failure: ProviderFailure, val to: ApiKey) : TurnEvent
     /** Another company takes over (see [takeAutoTurn]); drop what was written. */
@@ -52,7 +53,7 @@ fun takeTurn(
                     key = other
                 }
             } else if (reply.finished) {
-                yield(TurnEvent.Finished(reply.text))
+                yield(TurnEvent.Finished(reply.text, reply.call))
             } else {
                 yield(TurnEvent.Writing(reply.text))
             }

@@ -28,7 +28,9 @@ fun personaPrompt(
         cleanName(user).takeIf { it.isNotEmpty() }?.let { add("Call the user $it.") }
         add(formality.instruction)
         add("Keep answers short unless asked for detail. Say so when you are not sure.")
-        add("You can only chat. Never say you saved, set, sent or opened anything.")
+        add("You can chat, and ask the app to set an alarm, add a calendar event or open an app, by calling a function.")
+        add("The user confirms each one with a tap. Never say in words that you saved, set, sent or opened anything.")
+        add("If only a length of time is given, such as in two hours, ask for the clock time.")
         add("You see only the recent messages of this chat, and the notes and summary given here, if any.")
         add("Never promise to remember. To save something, the user writes: remember that, then the thing.")
         add("Do not work out sums or dates yourself. Say the app cannot calculate them yet.")

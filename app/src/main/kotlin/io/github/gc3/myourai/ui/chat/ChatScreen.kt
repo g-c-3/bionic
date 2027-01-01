@@ -183,6 +183,8 @@ fun ChatScreen(onKeys: () -> Unit, onSettings: () -> Unit) {
         ThreeDialog(change = false, opened = { past?.let { ChatSession.showPast(context, it) } }) { unlocking = false }
     }
 
+    ChatSession.waiting?.let { ActionCard(it) }
+
     ChatSession.proposed?.let { proposal ->
         AlertDialog(
             onDismissRequest = { ChatSession.answerProposal(context, false) },

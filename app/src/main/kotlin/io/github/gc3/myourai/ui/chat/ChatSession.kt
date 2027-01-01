@@ -7,6 +7,15 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.gc3.myourai.R
+import io.github.gc3.myourai.agent.Action
+import io.github.gc3.myourai.agent.Checked
+import io.github.gc3.myourai.agent.PHONE_TOOLS
+import io.github.gc3.myourai.agent.checkCall
+import io.github.gc3.myourai.agent.matchingApps
+import io.github.gc3.myourai.providers.ToolCall
+import io.github.gc3.myourai.tools.AndroidActions
+import io.github.gc3.myourai.tools.PhoneApp
+import java.time.LocalDateTime
 import io.github.gc3.myourai.agent.Conversation
 import io.github.gc3.myourai.agent.SUMMARY_GAP
 import io.github.gc3.myourai.agent.Summary
@@ -46,6 +55,8 @@ import kotlinx.coroutines.runBlocking
 /** [from] is the small print under a bubble. A [note] comes from the app and is not a problem. */
 data class Line(val text: String, val role: Role?, val from: String? = null, val note: Boolean = false, val old: Boolean = false)
 
+private const val MAX_CHOICES = 5
+
 /** The choice that tries each company in turn. */
 const val AUTO = "auto"
 
@@ -59,6 +70,11 @@ object ChatSession {
     var typed by mutableStateOf("")
     /** A fact waiting for the user's yes. */
     var proposed by mutableStateOf<String?>(null)
+        private set
+    /** An action waiting for the user's tap, with the apps it could mean. */
+    data class Waiting(val question: String, val action: Action, val apps: List<PhoneApp>)
+
+    var waiting by mutableStateOf<Waiting?>(null)
         private set
     private val conversation = Conversation()
     private var ring = KeyRing()
@@ -239,7 +255,7 @@ object ChatSession {
             .onFailure { Log.e("MyourStore", it.javaClass.name) }
             .getOrDefault(emptyList())
         val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts, earlier, notes)
-        val request = conversation.request(persona, question)
+        val request = conversation.request(persona, question, PHONE_TOOLS)
         val main = context.mainExecutor
         // Read by the next company on the same thread that changed it.
         var latest = ring
@@ -266,12 +282,14 @@ object ChatSession {
         when (event) {
             is TurnEvent.Writing -> draft = event.text
             is TurnEvent.Finished -> {
-                lines.add(Line(event.text, Role.ASSISTANT, endpoint.name.takeIf { endpoints.size > 1 }))
-                conversation.answered(question, event.text)
-                val exchange = Exchange(question, event.text, System.currentTimeMillis())
-                saved.add(exchange)
-                store?.let { current ->
-                    onDisk(context, R.string.chat_save_failed, { current.add(exchange) }) {}
+                val from = endpoint.name.takeIf { endpoints.size > 1 }
+                val call = event.call
+                if (call == null) {
+                    lines.add(Line(event.text, Role.ASSISTANT, from))
+                    keep(context, question, event.text)
+                } else {
+                    if (event.text.isNotBlank()) lines.add(Line(event.text, Role.ASSISTANT, from))
+                    act(context, question, call)
                 }
                 end()
                 summariseIfDue(context.applicationContext, endpoint, book)
@@ -297,6 +315,61 @@ object ChatSession {
                 giveBack(question)
             }
         }
+    }
+
+    private fun keep(context: Context, question: String, answer: String) {
+        conversation.answered(question, answer)
+        val exchange = Exchange(question, answer, System.currentTimeMillis())
+        saved.add(exchange)
+        store?.let { current -> onDisk(context, R.string.chat_save_failed, { current.add(exchange) }) {} }
+    }
+
+    /** Checks what the model asked for. Nothing happens on the phone before [answerAction]. */
+    private fun act(context: Context, question: String, call: ToolCall) {
+        when (val checked = checkCall(call.name, call.arguments, LocalDateTime.now())) {
+            is Checked.Refused -> {
+                lines.add(Line(context.getString(R.string.action_refused, checked.reason), null))
+                if (typed.isEmpty()) typed = question
+            }
+            is Checked.Ok -> {
+                val action = checked.action
+                var apps = emptyList<PhoneApp>()
+                if (action is Action.OpenApp) {
+                    val all = AndroidActions(context).apps()
+                    val names = matchingApps(action.name, all.map { it.name }).toSet()
+                    apps = all.filter { it.name in names }.take(MAX_CHOICES)
+                    if (apps.isEmpty()) {
+                        lines.add(Line(context.getString(R.string.action_no_app, action.name), null))
+                        return
+                    }
+                }
+                waiting = Waiting(question, action, apps)
+            }
+        }
+    }
+
+    /** [app] is the one tapped, for opening an app. [yes] false means nothing is done. */
+    fun answerAction(context: Context, yes: Boolean, app: PhoneApp? = null) {
+        val current = waiting ?: return
+        waiting = null
+        if (!yes) {
+            note(context, current.question, context.getString(R.string.action_cancelled), true)
+            return
+        }
+        val phone = AndroidActions(context)
+        val done = when (val action = current.action) {
+            is Action.Alarm -> phone.alarm(action)
+            is Action.Event -> phone.event(action)
+            is Action.OpenApp -> app != null && phone.open(app)
+        }
+        val what = actionText(context, current.action, app)
+        val text = context.getString(if (done) R.string.action_handed else R.string.action_failed, what)
+        note(context, current.question, text, done)
+    }
+
+    private fun note(context: Context, question: String, text: String, good: Boolean) {
+        lines.add(Line(text, null, note = good))
+        keep(context, question, text)
     }
 
     /**

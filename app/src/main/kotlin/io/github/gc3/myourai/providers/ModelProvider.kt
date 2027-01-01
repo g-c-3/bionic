@@ -4,10 +4,21 @@ enum class Role { USER, ASSISTANT }
 
 data class ChatMessage(val role: Role, val text: String)
 
-data class ChatRequest(val system: String, val messages: List<ChatMessage>)
+/** A function the model may ask for. [parameters] is a JSON Schema. */
+data class ToolSpec(val name: String, val description: String, val parameters: String)
+
+/** What the model asked for, unchecked. */
+data class ToolCall(val name: String, val arguments: String)
+
+data class ChatRequest(
+    val system: String,
+    val messages: List<ChatMessage>,
+    val tools: List<ToolSpec> = emptyList(),
+)
 
 sealed interface ChatEvent {
     data class Delta(val text: String) : ChatEvent
+    data class Called(val call: ToolCall) : ChatEvent
     data object Done : ChatEvent
     /** [detail] is the provider's own words, for the screen only, with the key removed. */
     data class Failed(val failure: ProviderFailure, val detail: String? = null) : ChatEvent

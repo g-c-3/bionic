@@ -3,6 +3,7 @@ package io.github.gc3.myourai.agent
 import io.github.gc3.myourai.providers.ChatMessage
 import io.github.gc3.myourai.providers.ChatRequest
 import io.github.gc3.myourai.providers.Role
+import io.github.gc3.myourai.providers.ToolSpec
 
 /** Only the latest messages go out, to spare free limits. */
 private const val SENT_HISTORY = 20
@@ -11,8 +12,8 @@ private const val SENT_HISTORY = 20
 class Conversation {
     private val history = mutableListOf<ChatMessage>()
 
-    fun request(system: String, question: String): ChatRequest =
-        ChatRequest(system, history.takeLast(SENT_HISTORY) + ChatMessage(Role.USER, question))
+    fun request(system: String, question: String, tools: List<ToolSpec> = emptyList()): ChatRequest =
+        ChatRequest(system, history.takeLast(SENT_HISTORY) + ChatMessage(Role.USER, question), tools)
 
     fun clear() = history.clear()
 
