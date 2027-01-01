@@ -10,6 +10,7 @@ import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.Conversation
 import io.github.gc3.myourai.agent.SUMMARY_GAP
 import io.github.gc3.myourai.agent.Summary
+import io.github.gc3.myourai.agent.newNotes
 import io.github.gc3.myourai.agent.replies
 import io.github.gc3.myourai.agent.summaryDue
 import io.github.gc3.myourai.agent.summaryRequest
@@ -20,6 +21,7 @@ import io.github.gc3.myourai.data.Exchange
 import io.github.gc3.myourai.data.MemoryStore
 import io.github.gc3.myourai.data.PastRequest
 import io.github.gc3.myourai.data.SummaryStore
+import io.github.gc3.myourai.data.noteBook
 import io.github.gc3.myourai.data.find
 import io.github.gc3.myourai.agent.TurnEvent
 import io.github.gc3.myourai.agent.takeAutoTurn
@@ -188,6 +190,12 @@ object ChatSession {
         chatNumber++
         val summaries = SummaryStore(context.applicationContext)
         // The summary goes first: it must never outlive the chat it was made from.
+        // Notes not yet kept came from this chat and go with it.
+        if (runCatching { noteBook(context).dropWaiting() }.isFailure) {
+            lines.add(Line(context.getString(R.string.chat_delete_failed), null))
+            ready = true
+            return
+        }
         onDisk(context, R.string.chat_delete_failed, {
             summaries.delete()
             current.clear()
@@ -225,7 +233,12 @@ object ChatSession {
         lines.add(Line(question, Role.USER))
         val facts = runCatching { MemoryStore(context).load().facts }.getOrDefault(emptyList())
         val earlier = summary?.takeIf { ScreenPrefs(context).summarise && it.upTo <= saved.size }?.text
-        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts, earlier)
+        // The question before too, so that "where does she live?" still finds her.
+        val asked = listOfNotNull(saved.lastOrNull()?.question, question).joinToString(" ")
+        val notes = runCatching { noteBook(context).relevant(asked) }
+            .onFailure { Log.e("MyourStore", it.javaClass.name) }
+            .getOrDefault(emptyList())
+        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts, earlier, notes)
         val request = conversation.request(persona, question)
         val main = context.mainExecutor
         // Read by the next company on the same thread that changed it.
@@ -315,6 +328,9 @@ object ChatSession {
                     summaryFailedAt = null
                     val made = Summary(text, due.last + 1)
                     summary = made
+                    // Waiting notes are only ever written on the main thread, so two changes cannot cross.
+                    runCatching { noteBook(context).propose(newNotes(reply.text)) }
+                        .onFailure { Log.e("MyourStore", it.javaClass.name) }
                     val summaries = SummaryStore(context)
                     disk.execute {
                         runCatching { summaries.save(made) }.onFailure { Log.e("MyourStore", it.javaClass.name) }

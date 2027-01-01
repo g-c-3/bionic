@@ -65,8 +65,27 @@
     <string name="memory_failed">That could not be saved on the phone.</string>
     <string name="memory_unreadable">The memory could not be opened. It has been left as it is.</string>
     <string name="memory_delete_title">Forget this?</string>
+    <plurals name="notes_new">
+        <item quantity="one">Review %d new note</item>
+        <item quantity="other">Review %d new notes</item>
+    </plurals>
+    <string name="notes_title">Notes</string>
+    <string name="notes_sent">Notes that fit your message are sent with it to the AI company that answers. Don’t save passwords here.</string>
+    <string name="notes_heading">%1$s (%2$d)</string>
+    <string name="notes_back">Back to memory</string>
+    <string name="notes_new_about">Picked up from your chats. Nothing here is used until you keep it.</string>
+    <string name="notes_none_new">No new notes.</string>
+    <string name="notes_keep">Keep</string>
+    <string name="notes_keep_all">Keep all</string>
+    <string name="notes_keep_under">Keep under…</string>
+    <string name="notes_move">Move</string>
+    <string name="notes_pick">Which heading?</string>
+    <string name="notes_add">New note</string>
+    <string name="notes_empty">Nothing here yet.</string>
+    <string name="notes_part">%1$s %2$d</string>
+    <string name="notes_unreadable">The notes could not be opened. They have been left as they are.</string>
     <string name="summarise">Summarise long chats</string>
-    <string name="summarise_note">Now and then the app asks the AI company that just answered to sum up older messages. This is an extra request on your key. The summary is kept encrypted on this phone and sent with later messages. Deleting the saved chat deletes it.</string>
+    <string name="summarise_note">Now and then the app asks the AI company that just answered to sum up older messages. This is an extra request on your key. The summary is kept encrypted on this phone and sent with later messages. It also picks out new notes about you, which wait in Memory for your OK. Deleting the saved chat deletes the summary and the notes still waiting.</string>
     <string name="summary_working">Summarising earlier messages…</string>
     <string name="summary_failed">The last summary didn’t work. It will try again after a few more answers.</string>
     <plurals name="summary_waiting">
@@ -102,7 +121,7 @@
     <string name="chat_delete_failed">The saved chat could not be deleted.</string>
     <string name="chats_delete">Delete saved chat</string>
     <string name="chats_delete_title">Delete the saved chat?</string>
-    <string name="chats_delete_text">All messages are removed from this phone. This cannot be undone.</string>
+    <string name="chats_delete_text">All messages are removed from this phone, with the summary and the new notes still waiting. Notes you kept stay. This cannot be undone.</string>
     <string name="licences">Open-source licences</string>
     <string name="licences_apache">AndroidX and Kotlin libraries: Apache License 2.0.\n</string>
     <string name="close">Close</string>
