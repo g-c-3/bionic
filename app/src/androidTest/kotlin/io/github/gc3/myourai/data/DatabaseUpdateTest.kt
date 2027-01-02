@@ -1,7 +1,6 @@
 package io.github.gc3.myourai.data
 
 import androidx.sqlite.execSQL
-import androidx.sqlite.use
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
