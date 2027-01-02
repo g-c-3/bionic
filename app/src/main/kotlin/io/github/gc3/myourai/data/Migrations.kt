@@ -92,3 +92,13 @@ val ADD_MONEY = object : Migration(1, 2) {
         )
     }
 }
+
+/** Adds what an entry in another currency needs. Existing rows keep their values, with these left empty. */
+val ADD_RATES = object : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `txn` ADD COLUMN `homeCurrency` TEXT")
+        connection.execSQL("ALTER TABLE `txn` ADD COLUMN `homeAmountMinor` INTEGER")
+        connection.execSQL("ALTER TABLE `txn` ADD COLUMN `rate` TEXT")
+        connection.execSQL("ALTER TABLE `txn` ADD COLUMN `rateDate` TEXT")
+    }
+}

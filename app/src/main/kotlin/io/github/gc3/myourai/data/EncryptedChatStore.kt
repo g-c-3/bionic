@@ -13,7 +13,7 @@ private const val NAME = "chat.db"
 internal fun openChatDatabase(context: Context, path: String, key: ByteArray): ChatDatabase =
     Room.databaseBuilder<ChatDatabase>(context, path)
         .setDriver(SQLCipherDriver(key, null, null))
-        .addMigrations(ADD_MONEY)
+        .addMigrations(ADD_MONEY, ADD_RATES)
         .build()
 
 /** The chat in a SQLCipher database, under a random key that is itself sealed by Android Keystore. */

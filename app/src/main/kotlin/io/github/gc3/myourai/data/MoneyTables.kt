@@ -57,6 +57,11 @@ data class TxnRow(
     val status: String,
     val createdAt: Long,
     val updatedAt: Long,
+    // For an entry in another currency: the home currency, the amount in it, and the rate used (exact decimal text).
+    val homeCurrency: String? = null,
+    val homeAmountMinor: Long? = null,
+    val rate: String? = null,
+    val rateDate: String? = null,
 )
 
 @Entity(
