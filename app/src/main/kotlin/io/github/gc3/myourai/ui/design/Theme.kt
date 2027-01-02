@@ -1,5 +1,6 @@
 package io.github.gc3.myourai.ui.design
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -16,6 +17,18 @@ object Spacing {
     val swatch = 48.dp
     val line = 1.dp
     val keypad = 320.dp
+}
+
+/** A chat bubble is round except at the corner nearest its speaker. */
+object BubbleShapes {
+    val mine = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 4.dp, bottomStart = 20.dp)
+    val theirs = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 4.dp)
+}
+
+/** Milliseconds. The system's "remove animations" setting scales these to nothing. */
+object Motion {
+    const val dot = 450
+    const val dotGap = 150
 }
 
 private val Light = lightColorScheme(

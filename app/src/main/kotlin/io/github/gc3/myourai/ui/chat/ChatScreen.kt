@@ -1,6 +1,8 @@
 package io.github.gc3.myourai.ui.chat
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -10,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import io.github.gc3.myourai.R
 import io.github.gc3.myourai.agent.assistantName
 import io.github.gc3.myourai.data.MemoryStore
@@ -53,6 +56,7 @@ import io.github.gc3.myourai.providers.META
 import io.github.gc3.myourai.providers.OPENROUTER
 import io.github.gc3.myourai.providers.Role
 import io.github.gc3.myourai.security.KeystoreVault
+import io.github.gc3.myourai.ui.design.BubbleShapes
 import io.github.gc3.myourai.ui.design.Spacing
 import io.github.gc3.myourai.ui.lock.ThreeDialog
 import io.github.gc3.myourai.ui.lock.ThreeState
@@ -80,7 +84,7 @@ fun ChatScreen(onKeys: () -> Unit, onSettings: () -> Unit) {
     val count = ChatSession.lines.size + if (ChatSession.busy) 1 else 0
     // The keyboard shrinks the list, so go to the end again when it opens.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(count, draft, keyboard) { if (count > 0) list.scrollToItem(count - 1, Int.MAX_VALUE) }
+    FollowChat(list, count, keyboard)
 
     LaunchedEffect(Unit) { ChatSession.open(context) }
 
@@ -147,11 +151,17 @@ fun ChatScreen(onKeys: () -> Unit, onSettings: () -> Unit) {
                 }
             }
         } else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
-                items(ChatSession.lines) { Bubble(it) }
-                if (ChatSession.busy) {
-                    item { Bubble(Line(draft.ifEmpty { stringResource(R.string.chat_thinking) }, Role.ASSISTANT)) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(Modifier.fillMaxSize(), state = list) {
+                    // Keys are places in the chat, so the answer takes over the waiting bubble without a flicker.
+                    itemsIndexed(ChatSession.lines, key = { i, _ -> i }) { _, line -> Bubble(line, Modifier.animateItem()) }
+                    if (ChatSession.busy) {
+                        item(key = ChatSession.lines.size) {
+                            Bubble(Line(unfinished(draft), Role.ASSISTANT), Modifier.animateItem())
+                        }
+                    }
                 }
+                Newest(list, count, Modifier.align(Alignment.BottomCenter))
             }
         }
         if (ChatSession.summarising) {
@@ -275,9 +285,15 @@ private fun Welcome(
 }
 
 @Composable
-private fun Bubble(line: Line) {
+private fun Bubble(line: Line, modifier: Modifier = Modifier) {
+    val mine = line.role == Role.USER
     Column(
-        Modifier.fillMaxWidth().padding(vertical = Spacing.medium / 2),
+        modifier.fillMaxWidth().padding(
+            start = if (mine) Spacing.large * 2 else 0.dp,
+            end = if (mine) 0.dp else Spacing.large,
+            top = Spacing.small / 2,
+            bottom = Spacing.small / 2,
+        ),
         horizontalAlignment = if (line.role == Role.USER) Alignment.End else Alignment.Start,
     ) {
         val colors = MaterialTheme.colorScheme
@@ -287,12 +303,23 @@ private fun Bubble(line: Line) {
                 Role.ASSISTANT -> colors.surfaceVariant
                 null -> if (line.note) colors.secondaryContainer else colors.errorContainer
             },
-            shape = MaterialTheme.shapes.large,
+            shape = if (mine) BubbleShapes.mine else BubbleShapes.theirs,
+            modifier = Modifier.animateContentSize(),
         ) {
-            SelectionContainer { Text(styled(line), Modifier.padding(Spacing.medium)) }
+            if (line.text.isEmpty()) {
+                Thinking(Modifier.padding(Spacing.medium))
+            } else {
+                SelectionContainer { Text(styled(line), Modifier.padding(Spacing.medium)) }
+            }
         }
         line.from?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
     }
+}
+
+/** While an answer is arriving, a bold mark still waiting for its pair is not shown. */
+private fun unfinished(draft: String): String {
+    val open = draft.split("**").size % 2 == 0
+    return if (open) draft.substringBeforeLast("**") + draft.substringAfterLast("**") else draft
 }
 
 private fun styled(line: Line): AnnotatedString =

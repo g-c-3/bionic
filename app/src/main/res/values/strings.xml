@@ -42,6 +42,7 @@
     <string name="consent_openrouter_data">OpenRouter passes your messages to another company that runs a free model. The app asks it to use only companies that do not collect or train on them.</string>
     <string name="chat_auto">Auto</string>
     <string name="chat_clear">Clear</string>
+    <string name="chat_newest">↓ Newest</string>
     <string name="clear_on_close">Clear the chat screen when the app is closed</string>
     <string name="clear_on_close_note">Your chat stays saved, and the assistant still remembers recent messages.</string>
     <string name="consent_auto">Auto tries these companies one after another, so your messages may go to any of them.</string>
