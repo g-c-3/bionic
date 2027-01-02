@@ -16,6 +16,13 @@ class PersonaTest {
     }
 
     @Test
+    fun promptCarriesThePhonesDateAndTime() {
+        val prompt = personaPrompt("Nova", now = java.time.LocalDateTime.of(2027, 1, 2, 19, 8))
+        assertTrue("now: Saturday 2 January 2027, 19:08." in prompt)
+        assertFalse("now:" in personaPrompt("Nova"))
+    }
+
+    @Test
     fun promptUsesChosenNames() {
         val prompt = personaPrompt("Nova", "Sam", Formality.FORMAL)
         assertTrue(prompt.startsWith("You are Nova,"))

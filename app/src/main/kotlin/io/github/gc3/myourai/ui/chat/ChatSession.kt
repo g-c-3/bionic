@@ -257,7 +257,7 @@ object ChatSession {
         val notes = runCatching { noteBook(context).relevant(asked) }
             .onFailure { Log.e("MyourStore", it.javaClass.name) }
             .getOrDefault(emptyList())
-        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts, earlier, notes)
+        val persona = personaPrompt(book.assistantName, book.userName, book.formality, facts, earlier, notes, LocalDateTime.now())
         val request = conversation.request(persona, question, PHONE_TOOLS)
         val main = context.mainExecutor
         // Read by the next company on the same thread that changed it.
